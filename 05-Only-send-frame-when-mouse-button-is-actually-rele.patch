@@ -1,6 +1,6 @@
-commit f5a1061a1ea5f0059e9f9033456f6898b9d31fa0
+commit 9e1ff55e43007008d054ff66c04bd4ffebc00453
 Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Sat Jan 18 12:03:12 2025 +0100
+Date:   Sat Jan 18 12:35:07 2025 +0100
 
     Only send frame when mouse button is actually released.
 
@@ -18,7 +18,7 @@ index 46f45db1..9981fa69 100644
  	enum wl_pointer_button_state state);
  
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 20caba0f..3797ef93 100644
+index cd57a210..5cfbbcb8 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -387,7 +387,7 @@ int faulty_mouse_workaround_do_release_right(void* data) {
@@ -66,14 +66,14 @@ index 20caba0f..3797ef93 100644
  		// TODO: the user may want to configure which tool buttons are mapped to
 @@ -849,18 +850,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  		switch (event->state) {
-		case WL_POINTER_BUTTON_STATE_PRESSED:
+ 		case WLR_BUTTON_PRESSED:
  			if (cursor->tool_buttons == 0) {
 -				dispatch_cursor_button(cursor, &event->tablet->base,
 +				should_notify |= dispatch_cursor_button(cursor, &event->tablet->base,
  					event->time_msec, BTN_RIGHT, WL_POINTER_BUTTON_STATE_PRESSED);
  			}
  			break;
-		case WL_POINTER_BUTTON_STATE_RELEASED:
+ 		case WLR_BUTTON_RELEASED:
  			if (cursor->tool_buttons <= 1) {
 -				dispatch_cursor_button(cursor, &event->tablet->base,
 +				should_notify |= dispatch_cursor_button(cursor, &event->tablet->base,
