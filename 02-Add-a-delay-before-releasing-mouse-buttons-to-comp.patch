@@ -150,7 +150,7 @@ index 36aab93e..9ad4ad4c 100644
  }
  
 +void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_faulty_mouse_workaround *workaround) {
-+	seatop_button(cursor->seat, workaround->released_time + workaround->delay, workaround->device, workaround->button, WLR_BUTTON_RELEASED);
++	seatop_button(cursor->seat, workaround->released_time + workaround->delay, workaround->device, workaround->button, WL_POINTER_BUTTON_STATE_RELEASED);
 +	/* sway_log(SWAY_ERROR, "FINALLY RELEASING. time_msec %u, button %u", workaround->released_time + workaround->delay, workaround->button); */
 +	workaround->released_time = 0;
 +	workaround->device = 0;
@@ -211,13 +211,13 @@ index 36aab93e..9ad4ad4c 100644
 +				delay = &ic->faulty_mouse_workaround_delay_right;
 +			}
 +			if (workaround != NULL && delay != NULL) {
-+				if (state == WLR_BUTTON_RELEASED && *delay != 0) {
++				if (state == WL_POINTER_BUTTON_STATE_RELEASED && *delay != 0) {
 +					faulty_mouse_workaround_release_later(cursor, workaround, device, time_msec, *delay);
-+					/* sway_log(SWAY_ERROR, "RELEASING LATER. time_msec %u, button %u, pressed %d", time_msec, button, state == WLR_BUTTON_PRESSED ? 1 : 0); */
++					/* sway_log(SWAY_ERROR, "RELEASING LATER. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
 +					return;
-+				} else if (state == WLR_BUTTON_PRESSED) {
++				} else if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
 +					if (workaround->released_time != 0) {
-+						/* sway_log(SWAY_ERROR, "REPRESS IGNORED. time_msec %u, button %u, pressed %d", time_msec, button, state == WLR_BUTTON_PRESSED ? 1 : 0); */
++						/* sway_log(SWAY_ERROR, "REPRESS IGNORED. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
 +						faulty_mouse_workaround_stop_release_later(cursor, workaround);
 +						return;
 +					}
@@ -226,7 +226,7 @@ index 36aab93e..9ad4ad4c 100644
 +		}
 +	}
 +
-+	/* sway_log(SWAY_ERROR, "time_msec %u, button %u, pressed %d", time_msec, button, state == WLR_BUTTON_PRESSED ? 1 : 0); */
++	/* sway_log(SWAY_ERROR, "time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
 +
  	seatop_button(cursor->seat, time_msec, device, button, state);
  }

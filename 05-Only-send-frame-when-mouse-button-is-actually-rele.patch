@@ -66,14 +66,14 @@ index 20caba0f..3797ef93 100644
  		// TODO: the user may want to configure which tool buttons are mapped to
 @@ -849,18 +850,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  		switch (event->state) {
- 		case WLR_BUTTON_PRESSED:
+		case WL_POINTER_BUTTON_STATE_PRESSED:
  			if (cursor->tool_buttons == 0) {
 -				dispatch_cursor_button(cursor, &event->tablet->base,
 +				should_notify |= dispatch_cursor_button(cursor, &event->tablet->base,
  					event->time_msec, BTN_RIGHT, WL_POINTER_BUTTON_STATE_PRESSED);
  			}
  			break;
- 		case WLR_BUTTON_RELEASED:
+		case WL_POINTER_BUTTON_STATE_RELEASED:
  			if (cursor->tool_buttons <= 1) {
 -				dispatch_cursor_button(cursor, &event->tablet->base,
 +				should_notify |= dispatch_cursor_button(cursor, &event->tablet->base,

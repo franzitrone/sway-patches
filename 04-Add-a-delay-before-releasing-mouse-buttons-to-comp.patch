@@ -11,7 +11,7 @@ index 9ad4ad4c..d4fe25c2 100644
 @@ -429,6 +429,7 @@ static void handle_pointer_motion_absolute(
  
  void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_faulty_mouse_workaround *workaround) {
- 	seatop_button(cursor->seat, workaround->released_time + workaround->delay, workaround->device, workaround->button, WLR_BUTTON_RELEASED);
+	seatop_button(cursor->seat, workaround->released_time + workaround->delay, workaround->device, workaround->button, WL_POINTER_BUTTON_STATE_RELEASED);
 +	wlr_seat_pointer_notify_frame(cursor->seat->wlr_seat);
  	/* sway_log(SWAY_ERROR, "FINALLY RELEASING. time_msec %u, button %u", workaround->released_time + workaround->delay, workaround->button); */
  	workaround->released_time = 0;
