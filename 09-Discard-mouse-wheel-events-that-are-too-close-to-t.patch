@@ -1,0 +1,145 @@
+commit f69bcb5acc30640104a42c4cb30e3e4ad719c19b
+Author: Timo Zuccarello <timo@zuccarello.eu>
+Date:   Sun Jun 2 13:57:21 2024 +0200
+
+    Discard mouse wheel events that are too close to the previous.
+
+diff --git a/include/sway/commands.h b/include/sway/commands.h
+index 681d0e5a..0e020d4e 100644
+--- a/include/sway/commands.h
++++ b/include/sway/commands.h
+@@ -145,6 +145,7 @@ sway_cmd cmd_dim_inactive_colors_urgent;
+ sway_cmd cmd_exec;
+ sway_cmd cmd_exec_always;
+ sway_cmd cmd_exit;
++sway_cmd cmd_faulty_mouse_wheel_min_delay;
+ sway_cmd cmd_floating;
+ sway_cmd cmd_floating_maximum_size;
+ sway_cmd cmd_floating_minimum_size;
+diff --git a/include/sway/config.h b/include/sway/config.h
+index f5a439f8..0b5975a8 100644
+--- a/include/sway/config.h
++++ b/include/sway/config.h
+@@ -625,6 +625,7 @@ struct sway_config {
+ 	} handler_context;
+ 
+ 	uint32_t faulty_mouse_wheel_workaround;
++	uint32_t faulty_mouse_wheel_min_delay;
+ };
+ 
+ /**
+diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
+index 3fd6be4b..e392efa1 100644
+--- a/include/sway/input/seat.h
++++ b/include/sway/input/seat.h
+@@ -134,6 +134,8 @@ struct sway_seat {
+ 		uint32_t times[BROKEN_WHEEL_FIX_N];
+ 	} broken_wheel_fix;
+ 
++	uint32_t mouse_wheel_last_t;
++
+ 	struct wl_listener focus_destroy;
+ 	struct wl_listener new_node;
+ 	struct wl_listener request_start_drag;
+diff --git a/sway/commands.c b/sway/commands.c
+index 9faedf3c..cdcaa8e1 100644
+--- a/sway/commands.c
++++ b/sway/commands.c
+@@ -73,6 +73,7 @@ static const struct cmd_handler handlers[] = {
+ 	{ "dim_inactive_colors.urgent", cmd_dim_inactive_colors_urgent },
+ 	{ "exec", cmd_exec },
+ 	{ "exec_always", cmd_exec_always },
++	{ "faulty_mouse_wheel_min_delay", cmd_faulty_mouse_wheel_min_delay },
+ 	{ "faulty_mouse_wheel_workaround", cmd_faulty_mouse_wheel_workaround },
+ 	{ "floating_maximum_size", cmd_floating_maximum_size },
+ 	{ "floating_minimum_size", cmd_floating_minimum_size },
+diff --git a/sway/commands/faulty_mouse_wheel_min_delay.c b/sway/commands/faulty_mouse_wheel_min_delay.c
+new file mode 100644
+index 00000000..2bc16d3c
+--- /dev/null
++++ b/sway/commands/faulty_mouse_wheel_min_delay.c
+@@ -0,0 +1,26 @@
++#include "sway/config.h"
++#include "log.h"
++#include "sway/commands.h"
++
++struct cmd_results *cmd_faulty_mouse_wheel_min_delay(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++
++	if ((error = checkarg(argc, "faulty_mouse_wheel_min_delay", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++
++	int delay;
++	if (strcmp(argv[0], "disable")) {
++		delay = atoi(argv[0]);
++	} else {
++		delay = 0;
++	}
++
++	if (delay < 0) {
++		return cmd_results_new(CMD_INVALID, "Faulty mouse wheel min delay cannot be negative");
++	}
++
++	config->faulty_mouse_wheel_min_delay = delay;
++
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
+diff --git a/sway/config.c b/sway/config.c
+index 7076a10c..dfde3bce 100644
+--- a/sway/config.c
++++ b/sway/config.c
+@@ -378,6 +378,8 @@ static void config_defaults(struct sway_config *config) {
+ 
+ 	config->faulty_mouse_wheel_workaround = 0;
+ 
++	config->faulty_mouse_wheel_min_delay = 0;
++
+ 	return;
+ cleanup:
+ 	sway_abort("Unable to allocate config structures");
+diff --git a/sway/input/seat.c b/sway/input/seat.c
+index b24949ce..97171f19 100644
+--- a/sway/input/seat.c
++++ b/sway/input/seat.c
+@@ -591,6 +591,8 @@ struct sway_seat *seat_create(const char *seat_name) {
+ 		seat->broken_wheel_fix.times[i] = 0;
+ 	}
+ 
++	seat->mouse_wheel_last_t = 0;
++
+ 	wl_signal_add(&root->events.new_node, &seat->new_node);
+ 	seat->new_node.notify = handle_new_node;
+ 
+diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
+index 53cfafe7..e0efe257 100644
+--- a/sway/input/seatop_default.c
++++ b/sway/input/seatop_default.c
+@@ -800,6 +800,15 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 	}
+ 	free(dev_id);
+ 
++	if (event->source == WLR_AXIS_SOURCE_WHEEL) {
++		sway_log(SWAY_ERROR, "mouse wheel diff: %d", event->time_msec - seat->mouse_wheel_last_t);
++		if (config->faulty_mouse_wheel_min_delay != 0 && event->time_msec < seat->mouse_wheel_last_t + config->faulty_mouse_wheel_min_delay) {
++			sway_log(SWAY_ERROR, "cancelled!");
++			handled = true;
++		}
++		seat->mouse_wheel_last_t = event->time_msec;
++	}
++
+ 	if (!handled) {
+ 		if (event->source == WLR_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
+ 			/* double deltas_sum = event->delta;
+diff --git a/sway/meson.build b/sway/meson.build
+index 6675210e..735f99ec 100644
+--- a/sway/meson.build
++++ b/sway/meson.build
+@@ -68,6 +68,7 @@ sway_sources = files(
+ 	'commands/exit.c',
+ 	'commands/exec.c',
+ 	'commands/exec_always.c',
++	'commands/faulty_mouse_wheel_min_delay.c',
+ 	'commands/floating.c',
+ 	'commands/floating_minmax_size.c',
+ 	'commands/floating_modifier.c',

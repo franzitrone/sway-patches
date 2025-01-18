@@ -1,0 +1,145 @@
+commit 52345cba4453f6a61c0a2b8c6263a17683b94ffb
+Author: Timo Zuccarello <timo@zuccarello.eu>
+Date:   Wed May 29 01:12:16 2024 +0200
+
+    Add a hack to fix my stupid broken mouse wheel.
+
+diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
+index 71ff452f..98c1ae6e 100644
+--- a/include/sway/input/seat.h
++++ b/include/sway/input/seat.h
+@@ -95,7 +95,7 @@ struct sway_drag {
+ 	struct wl_listener destroy;
+ };
+ 
+-#define BROKEN_WHEEL_FIX_N 4
++#define BROKEN_WHEEL_FIX_N 2
+ struct sway_seat {
+ 	struct wlr_seat *wlr_seat;
+ 	struct sway_cursor *cursor;
+diff --git a/sway/input/seat.c b/sway/input/seat.c
+index 59f70cbc..f9456f9c 100644
+--- a/sway/input/seat.c
++++ b/sway/input/seat.c
+@@ -585,12 +585,12 @@ struct sway_seat *seat_create(const char *seat_name) {
+ 
+ 	seat->deferred_bindings = create_list();
+ 
+-	for (int i = 0; i < 4; ++i) {
++	for (int i = 0; i < BROKEN_WHEEL_FIX_N; ++i) {
+ 		seat->broken_wheel_fix.deltas[i] = 0;
+ 		seat->broken_wheel_fix.deltas_discrete[i] = 0;
+ 		seat->broken_wheel_fix.times[i] = 0;
+ 	}
+-	seat->broken_wheel_fix.lifetime = 400;
++	seat->broken_wheel_fix.lifetime = 150;
+ 
+ 	wl_signal_add(&root->events.new_node, &seat->new_node);
+ 	seat->new_node.notify = handle_new_node;
+diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
+index ff8b986f..a9743462 100644
+--- a/sway/input/seatop_default.c
++++ b/sway/input/seatop_default.c
+@@ -802,7 +802,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 
+ 	if (!handled) {
+ 		if (event->source == WLR_AXIS_SOURCE_WHEEL) {
+-			double deltas_sum = event->delta;
++			/* double deltas_sum = event->delta;
+ 			int32_t deltas_discrete_sum = event->delta_discrete;
+ 			int counted = 1;
+ 			int free_i = -1;
+@@ -830,7 +830,92 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 			seat->broken_wheel_fix.deltas_discrete[free_i] = event->delta_discrete;
+ 			seat->broken_wheel_fix.times[free_i] = event->time_msec;
+ 			event->delta = deltas_sum;
+-			event->delta_discrete = deltas_discrete_sum;
++			event->delta_discrete = deltas_discrete_sum; */
++
++			// If last two scrolls were within time
++			// and same direction sgn(value), invert the next.
++
++			// none in the list: first = 0
++			// BROKEN_WHEEL_FIX_N in the list: first = 
++			int first = 0;
++			int earliest = 0;
++			uint32_t earliest_time = 0;
++			for (first = 0; first < BROKEN_WHEEL_FIX_N; ++first) {
++				bool is_last = first == BROKEN_WHEEL_FIX_N - 1;
++				if (seat->broken_wheel_fix.times[first] == 0) {
++					break;
++				}
++
++				if (earliest_time == 0 || seat->broken_wheel_fix.times[first] < earliest_time) {
++					earliest = first;
++					earliest_time = seat->broken_wheel_fix.times[first];
++				}
++
++				if (event->time_msec > seat->broken_wheel_fix.times[first] + (BROKEN_WHEEL_FIX_N - first) * seat->broken_wheel_fix.lifetime) {
++					// Pop from list
++					if (is_last) {
++						seat->broken_wheel_fix.deltas[first] = 0;
++						seat->broken_wheel_fix.deltas_discrete[first] = 0;
++						seat->broken_wheel_fix.times[first] = 0;
++					} else {
++						seat->broken_wheel_fix.deltas[first] = seat->broken_wheel_fix.deltas[first+1];
++						seat->broken_wheel_fix.deltas_discrete[first] = seat->broken_wheel_fix.deltas_discrete[first+1];
++						seat->broken_wheel_fix.times[first] = seat->broken_wheel_fix.times[first+1];
++						// Move list one left
++						for (int i = first+1; i < BROKEN_WHEEL_FIX_N; ++i) {
++							if (i + 1 == BROKEN_WHEEL_FIX_N) {
++								seat->broken_wheel_fix.deltas[i] = 0;
++								seat->broken_wheel_fix.deltas_discrete[i] = 0;
++								seat->broken_wheel_fix.times[i] = 0;
++							} else {
++								seat->broken_wheel_fix.deltas[i] = seat->broken_wheel_fix.deltas[i+1];
++								seat->broken_wheel_fix.deltas_discrete[i] = seat->broken_wheel_fix.deltas_discrete[i+1];
++								seat->broken_wheel_fix.times[i] = seat->broken_wheel_fix.times[i+1];
++							}
++						}
++					}
++				}
++
++				if (is_last && seat->broken_wheel_fix.times[first] != 0) {
++					++first;
++					break;
++				}
++			}
++
++			if (first == BROKEN_WHEEL_FIX_N) {
++				// All present.
++				bool equal_sign = true;
++				bool equal_sign_discrete = true;
++				int last_sign = seat->broken_wheel_fix.deltas[0] >= 0 ? 1 : -1;
++				int last_sign_discrete = seat->broken_wheel_fix.deltas_discrete[0] >= 0 ? 1 : -1;
++				for (int i = 0; i < first; ++i) {
++					equal_sign = equal_sign && last_sign == (seat->broken_wheel_fix.deltas[i] >= 0 ? 1 : -1);
++					equal_sign_discrete = equal_sign_discrete && last_sign_discrete == (seat->broken_wheel_fix.deltas_discrete[i] >= 0 ? 1 : -1);
++				}
++
++				int sign = event->delta >= 0 ? 1 : -1;
++				int sign_discrete = event->delta_discrete >= 0 ? 1 : -1;
++
++				seat->broken_wheel_fix.deltas[earliest] = event->delta;
++				seat->broken_wheel_fix.deltas_discrete[earliest] = event->delta_discrete;
++				seat->broken_wheel_fix.times[earliest] = event->time_msec;
++
++				if (equal_sign && (-sign == last_sign)) {
++					// Suddenly inverted
++					// event->delta = -event->delta;
++					event->delta = 0;
++				}
++				if (equal_sign_discrete && (-sign_discrete == last_sign_discrete)) {
++					// Suddenly inverted
++					// event->delta_discrete = -event->delta_discrete;
++					event->delta_discrete = 0;
++				}
++			} else {
++				// Add new data.
++				seat->broken_wheel_fix.deltas[first] = event->delta;
++				seat->broken_wheel_fix.deltas_discrete[first] = event->delta_discrete;
++				seat->broken_wheel_fix.times[first] = event->time_msec;
++			}
+ 		}
+ 		wlr_seat_pointer_notify_axis(cursor->seat->wlr_seat, event->time_msec,
+ 			event->orientation, scroll_factor * event->delta,

@@ -1,0 +1,181 @@
+commit d8629a5676f9cdc154d5f6220da5fd46390c7a4b
+Author: Timo Zuccarello <timo@zuccarello.eu>
+Date:   Fri May 31 18:11:13 2024 +0200
+
+    Make broken mousewheel workaround configurable.
+
+diff --git a/include/sway/commands.h b/include/sway/commands.h
+index 2d3eedd4..681d0e5a 100644
+--- a/include/sway/commands.h
++++ b/include/sway/commands.h
+@@ -229,6 +229,7 @@ sway_cmd cmd_workspace;
+ sway_cmd cmd_workspace_layout;
+ sway_cmd cmd_ws_auto_back_and_forth;
+ sway_cmd cmd_xwayland;
++sway_cmd cmd_faulty_mouse_wheel_workaround;
+ 
+ sway_cmd bar_cmd_bindcode;
+ sway_cmd bar_cmd_binding_mode_indicator;
+diff --git a/include/sway/config.h b/include/sway/config.h
+index ce146f1c..f5a439f8 100644
+--- a/include/sway/config.h
++++ b/include/sway/config.h
+@@ -623,6 +623,8 @@ struct sway_config {
+ 			char **argv;
+ 		} leftovers;
+ 	} handler_context;
++
++	uint32_t faulty_mouse_wheel_workaround;
+ };
+ 
+ /**
+diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
+index 98c1ae6e..3fd6be4b 100644
+--- a/include/sway/input/seat.h
++++ b/include/sway/input/seat.h
+@@ -132,7 +132,6 @@ struct sway_seat {
+ 		double deltas[BROKEN_WHEEL_FIX_N];
+ 		int32_t deltas_discrete[BROKEN_WHEEL_FIX_N];
+ 		uint32_t times[BROKEN_WHEEL_FIX_N];
+-		uint32_t lifetime;
+ 	} broken_wheel_fix;
+ 
+ 	struct wl_listener focus_destroy;
+diff --git a/sway/commands.c b/sway/commands.c
+index 2e048203..9faedf3c 100644
+--- a/sway/commands.c
++++ b/sway/commands.c
+@@ -73,6 +73,7 @@ static const struct cmd_handler handlers[] = {
+ 	{ "dim_inactive_colors.urgent", cmd_dim_inactive_colors_urgent },
+ 	{ "exec", cmd_exec },
+ 	{ "exec_always", cmd_exec_always },
++	{ "faulty_mouse_wheel_workaround", cmd_faulty_mouse_wheel_workaround },
+ 	{ "floating_maximum_size", cmd_floating_maximum_size },
+ 	{ "floating_minimum_size", cmd_floating_minimum_size },
+ 	{ "floating_modifier", cmd_floating_modifier },
+diff --git a/sway/commands/faulty_mouse_wheel_workaround.c b/sway/commands/faulty_mouse_wheel_workaround.c
+new file mode 100644
+index 00000000..abc74ba3
+--- /dev/null
++++ b/sway/commands/faulty_mouse_wheel_workaround.c
+@@ -0,0 +1,25 @@
++#include "sway/config.h"
++#include "log.h"
++#include "sway/commands.h"
++
++struct cmd_results *cmd_faulty_mouse_wheel_workaround(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "faulty_mouse_wheel_workaround", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++
++	int delay;
++	if (strcmp(argv[0], "disable")) {
++		delay = atoi(argv[0]);
++	} else {
++		delay = 0;
++	}
++	if (delay < 0) {
++		return cmd_results_new(CMD_INVALID, "Faulty mouse wheel workaround timeframe cannot be negative");
++	}
++
++	config->faulty_mouse_wheel_workaround = delay;
++	sway_log(SWAY_ERROR, "faulty_mouse_wheel_workaround = %d", delay);
++
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
+diff --git a/sway/commands/input/faulty_mouse_wheel_workaround.c b/sway/commands/input/faulty_mouse_wheel_workaround.c
+new file mode 100644
+index 00000000..ed8a9003
+--- /dev/null
++++ b/sway/commands/input/faulty_mouse_wheel_workaround.c
+@@ -0,0 +1,30 @@
++#include <stdlib.h>
++#include <string.h>
++#include "sway/config.h"
++#include "sway/commands.h"
++#include "sway/input/input-manager.h"
++
++struct cmd_results *input_cmd_faulty_mouse_wheel_workaround(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "faulty_mouse_wheel_workaround", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	}
++	struct input_config *ic = config->handler_context.input_config;
++	if (!ic) {
++		return cmd_results_new(CMD_FAILURE, "No input device defined.");
++	}
++
++	int delay = atoi(argv[1]);
++	if (delay < 0) {
++		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround release delay cannot be negative");
++	}
++	if (strcmp(argv[0], "left")) {
++		ic->faulty_mouse_workaround_delay_left = delay;
++	} else if (strcmp(argv[0], "right")) {
++		ic->faulty_mouse_workaround_delay_right = delay;
++	} else {
++		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround button must be either left or right.");
++	}
++
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
+diff --git a/sway/config.c b/sway/config.c
+index 616965c1..7076a10c 100644
+--- a/sway/config.c
++++ b/sway/config.c
+@@ -376,6 +376,8 @@ static void config_defaults(struct sway_config *config) {
+ 	config->keysym_translation_state =
+ 		keysym_translation_state_create(rules);
+ 
++	config->faulty_mouse_wheel_workaround = 0;
++
+ 	return;
+ cleanup:
+ 	sway_abort("Unable to allocate config structures");
+diff --git a/sway/input/seat.c b/sway/input/seat.c
+index f9456f9c..b24949ce 100644
+--- a/sway/input/seat.c
++++ b/sway/input/seat.c
+@@ -590,7 +590,6 @@ struct sway_seat *seat_create(const char *seat_name) {
+ 		seat->broken_wheel_fix.deltas_discrete[i] = 0;
+ 		seat->broken_wheel_fix.times[i] = 0;
+ 	}
+-	seat->broken_wheel_fix.lifetime = 150;
+ 
+ 	wl_signal_add(&root->events.new_node, &seat->new_node);
+ 	seat->new_node.notify = handle_new_node;
+diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
+index a9743462..53cfafe7 100644
+--- a/sway/input/seatop_default.c
++++ b/sway/input/seatop_default.c
+@@ -801,7 +801,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 	free(dev_id);
+ 
+ 	if (!handled) {
+-		if (event->source == WLR_AXIS_SOURCE_WHEEL) {
++		if (event->source == WLR_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
+ 			/* double deltas_sum = event->delta;
+ 			int32_t deltas_discrete_sum = event->delta_discrete;
+ 			int counted = 1;
+@@ -851,7 +851,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 					earliest_time = seat->broken_wheel_fix.times[first];
+ 				}
+ 
+-				if (event->time_msec > seat->broken_wheel_fix.times[first] + (BROKEN_WHEEL_FIX_N - first) * seat->broken_wheel_fix.lifetime) {
++				if (event->time_msec > seat->broken_wheel_fix.times[first] + (BROKEN_WHEEL_FIX_N - first) * config->faulty_mouse_wheel_workaround) {
+ 					// Pop from list
+ 					if (is_last) {
+ 						seat->broken_wheel_fix.deltas[first] = 0;
+diff --git a/sway/meson.build b/sway/meson.build
+index cdc0f673..6675210e 100644
+--- a/sway/meson.build
++++ b/sway/meson.build
+@@ -147,6 +147,7 @@ sway_sources = files(
+ 	'commands/workspace_layout.c',
+ 	'commands/ws_auto_back_and_forth.c',
+ 	'commands/xwayland.c',
++	'commands/faulty_mouse_wheel_workaround.c',
+ 
+ 	'commands/bar/bind.c',
+ 	'commands/bar/binding_mode_indicator.c',

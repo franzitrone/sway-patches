@@ -1,0 +1,313 @@
+commit ed65bb5f4455cee27fafca9fe17c7646976f5fca
+Author: Timo Zuccarello <timo@zuccarello.eu>
+Date:   Tue May 14 16:38:49 2024 +0200
+
+    Add IPC commands to return bindings.
+
+diff --git a/completions/bash/swaymsg b/completions/bash/swaymsg
+index 30457751..22690ea5 100644
+--- a/completions/bash/swaymsg
++++ b/completions/bash/swaymsg
+@@ -17,6 +17,8 @@ _swaymsg()
+     'get_binding_modes'
+     'get_binding_state'
+     'get_config'
++    'get_current_binds'
++    'get_binds'
+     'send_tick'
+     'subscribe'
+   )
+diff --git a/completions/fish/swaymsg.fish b/completions/fish/swaymsg.fish
+index 5ee7dcc0..ec8d9371 100644
+--- a/completions/fish/swaymsg.fish
++++ b/completions/fish/swaymsg.fish
+@@ -19,6 +19,8 @@ complete -c swaymsg -s t -l type -fra 'get_bar_config' --description "Get a JSON
+ complete -c swaymsg -s t -l type -fra 'get_version' --description "Get JSON-encoded version information for the running instance of sway."
+ complete -c swaymsg -s t -l type -fra 'get_binding_modes' --description "Gets a JSON-encoded list of currently configured binding modes."
+ complete -c swaymsg -s t -l type -fra 'get_binding_state' --description "Get JSON-encoded info about the current binding state."
++complete -c swaymsg -s t -l type -fra 'get_current_binds' --description "Get JSON-encoded info about the current bindings"
++complete -c swaymsg -s t -l type -fra 'get_binds' --description "Get JSON-encoded info about all registered bindings"
+ complete -c swaymsg -s t -l type -fra 'get_config' --description "Gets a JSON-encoded copy of the current configuration."
+ complete -c swaymsg -s t -l type -fra 'get_seats' --description "Gets a JSON-encoded list of all seats, its properties and all assigned devices."
+ complete -c swaymsg -s t -l type -fra 'send_tick' --description "Sends a tick event to all subscribed clients."
+diff --git a/completions/zsh/_swaymsg b/completions/zsh/_swaymsg
+index 106f3d9d..7056ea9c 100644
+--- a/completions/zsh/_swaymsg
++++ b/completions/zsh/_swaymsg
+@@ -25,6 +25,8 @@ types=(
+ 'get_binding_modes'
+ 'get_binding_state'
+ 'get_config'
++'get_current_binds'
++'get_binds'
+ 'send_tick'
+ 'subscribe'
+ )
+diff --git a/include/ipc.h b/include/ipc.h
+index ff011750..ec0299af 100644
+--- a/include/ipc.h
++++ b/include/ipc.h
+@@ -18,6 +18,8 @@ enum ipc_command_type {
+ 	IPC_SEND_TICK = 10,
+ 	IPC_SYNC = 11,
+ 	IPC_GET_BINDING_STATE = 12,
++	IPC_GET_CURRENT_BINDS = 13,
++	IPC_GET_BINDS = 14,
+ 
+ 	// sway-specific command types
+ 	IPC_GET_INPUTS = 100,
+diff --git a/include/sway/ipc-json.h b/include/sway/ipc-json.h
+index bc9f4985..c9e0034c 100644
+--- a/include/sway/ipc-json.h
++++ b/include/sway/ipc-json.h
+@@ -8,6 +8,7 @@
+ json_object *ipc_json_get_version(void);
+ 
+ json_object *ipc_json_get_binding_mode(void);
++json_object *ipc_json_get_bindings(struct sway_mode *mode);
+ 
+ json_object *ipc_json_describe_disabled_output(struct sway_output *o);
+ json_object *ipc_json_describe_non_desktop_output(struct sway_output_non_desktop *o);
+@@ -16,5 +17,6 @@ json_object *ipc_json_describe_node_recursive(struct sway_node *node);
+ json_object *ipc_json_describe_input(struct sway_input_device *device);
+ json_object *ipc_json_describe_seat(struct sway_seat *seat);
+ json_object *ipc_json_describe_bar_config(struct bar_config *bar);
++json_object *ipc_json_describe_binding(struct sway_binding *binding);
+ 
+ #endif
+diff --git a/sway/ipc-json.c b/sway/ipc-json.c
+index d5866ef6..1a1a997c 100644
+--- a/sway/ipc-json.c
++++ b/sway/ipc-json.c
+@@ -1479,3 +1479,98 @@ json_object *ipc_json_get_binding_mode(void) {
+ 			json_object_new_string(config->current_mode->name));
+ 	return current_mode;
+ }
++
++json_object *ipc_json_describe_binding(struct sway_binding *binding) {
++	char buffer[64];
++	uint32_t key;
++	json_object *json_binding = json_object_new_object();
++	json_object *json_keys = json_object_new_array();
++	json_object *json_syms = json_object_new_array();
++
++	const char* binding_type;
++	switch (binding->type) {
++		case BINDING_KEYCODE:
++			binding_type = "KEYCODE";
++			break;
++		case BINDING_KEYSYM:
++			binding_type = "KEYSYM";
++			break;
++		case BINDING_MOUSECODE:
++			binding_type = "MOUSECODE";
++			break;
++		case BINDING_MOUSESYM:
++			binding_type = "MOUSESYM";
++			break;
++		case BINDING_SWITCH:
++			binding_type = "SWITCH";
++			break;
++		case BINDING_GESTURE:
++			binding_type = "GESTURE";
++			break;
++		default:
++			binding_type = "OTHER";
++			break;
++	}
++
++	switch (binding->type) {
++		case BINDING_KEYCODE:
++			for (int i = 0; binding->keys && i < binding->keys->length; ++i) {
++				key = *(uint32_t*)binding->keys->items[i];
++				json_object_array_add(json_keys, json_object_new_int(key));
++			}
++			break;
++		case BINDING_KEYSYM:
++		case BINDING_MOUSECODE:
++		case BINDING_MOUSESYM:
++			for (int i = 0; binding->keys && i < binding->keys->length; ++i) {
++				key = *(uint32_t*)binding->keys->items[i];
++				if (key >= BTN_LEFT && key <= BTN_LEFT + 8) {
++					snprintf(buffer, 64, "button%u", key - BTN_LEFT + 1);
++				} else if (xkb_keysym_get_name(key, buffer, 64) < 0) {
++					continue;
++				}
++
++				json_object_array_add(json_syms, json_object_new_string(buffer));
++			}
++			break;
++		default:
++			break;
++	}
++
++	json_object_object_add(json_binding, "type", json_object_new_string(binding_type));
++	json_object_object_add(json_binding, "order", json_object_new_int(binding->order));
++	json_object_object_add(json_binding, "input", json_object_new_string(binding->input));
++	json_object_object_add(json_binding, "flags", json_object_new_int(binding->flags));
++	json_object_object_add(json_binding, "keys", json_keys);
++	json_object_object_add(json_binding, "syms", json_syms);
++	json_object_object_add(json_binding, "modifiers", json_object_new_int(binding->modifiers));
++	json_object_object_add(json_binding, "group", json_object_new_int(binding->group));
++	json_object_object_add(json_binding, "command", json_object_new_string(binding->command));
++
++	return json_binding;
++}
++
++json_object *ipc_json_get_bindings(struct sway_mode *mode) {
++	json_object *binds = json_object_new_array();
++	list_t* all_bindings[] = {
++		mode->keysym_bindings,
++		mode->keycode_bindings,
++		mode->mouse_bindings,
++		mode->switch_bindings,
++		mode->gesture_bindings,
++	};
++
++	for (unsigned long i = 0; i < (sizeof(all_bindings) / sizeof(list_t*)); ++i) {
++		list_t *bindings = all_bindings[i];
++		if (bindings != NULL) {
++			for (int j = 0; j < bindings->length; ++j)
++			{
++				struct sway_binding *binding = bindings->items[j];
++				json_object *json_binding = ipc_json_describe_binding(binding);
++				json_object_array_add(binds, json_binding);
++			}
++		}
++	}
++
++	return binds;
++}
+diff --git a/sway/ipc-server.c b/sway/ipc-server.c
+index 9692a77f..8b25af40 100644
+--- a/sway/ipc-server.c
++++ b/sway/ipc-server.c
+@@ -899,6 +899,31 @@ void ipc_client_handle_command(struct ipc_client *client, uint32_t payload_lengt
+ 		goto exit_cleanup;
+ 	}
+ 
++	case IPC_GET_CURRENT_BINDS:
++	{
++		json_object *binds = ipc_json_get_bindings(config->current_mode);
++		const char *json_string = json_object_to_json_string(binds);
++		ipc_send_reply(client, payload_type, json_string,
++			(uint32_t)strlen(json_string));
++		json_object_put(binds); // free
++		goto exit_cleanup;
++	}
++
++	case IPC_GET_BINDS:
++	{
++		json_object *modes = json_object_new_object();
++		for (int i = 0; i < config->modes->length; i++) {
++			struct sway_mode *mode = config->modes->items[i];
++			json_object *binds = ipc_json_get_bindings(mode);
++			json_object_object_add(modes, mode->name, binds);
++		}
++		const char *json_string = json_object_to_json_string(modes);
++		ipc_send_reply(client, payload_type, json_string,
++			(uint32_t)strlen(json_string));
++		json_object_put(modes); // free
++		goto exit_cleanup;
++	}
++
+ 	case IPC_GET_CONFIG:
+ 	{
+ 		json_object *json = json_object_new_object();
+diff --git a/sway/sway-ipc.7.scd b/sway/sway-ipc.7.scd
+index bcfbccf8..05fae44b 100644
+--- a/sway/sway-ipc.7.scd
++++ b/sway/sway-ipc.7.scd
+@@ -78,6 +78,12 @@ supported. *For all replies, any properties not listed are subject to removal.*
+ |- 12
+ :  GET_BINDING_STATE
+ :  Request the current binding state, e.g. the currently active binding mode name.
++|- 13
++:  GET_CURRENT_BINDS
++:  Request the current bindings.
++|- 14
++:  GET_BINDS
++:  Request all bindings.
+ |- 100
+ :  GET_INPUTS
+ :  Get the list of input devices
+@@ -1131,6 +1137,64 @@ currently active binding mode as a string.
+ }
+ ```
+ 
++## 13. GET_CURRENT_BINDS
++
++*MESSAGE*++
++Returns the current bindings.
++
++*REPLY*++
++An array of objects for each binding. Each object has the following
++properties:
++
++[- *PROPERTY*
++:- *DATA TYPE*
++:- *DESCRIPTION*
++|- type
++:  string
++:  The type of the binding. Currently, this can be _"KEYCODE"_, _"KEYSYM"_,
++   _"MOUSECODE"_, _"MOUSESYM"_, _"SWITCH"_, _"GESTURE"_, _"OTHER"_.
++|- order
++:  integer
++:  The order of the binding
++|- input
++:  string
++:  The input device the binding is for
++|- flags
++:  int
++:  The bitmask flags of the binding. This corresponds to the enum _binding_flags_.
++|- keys
++:  array
++:  The list of keycodes (_int_) of the binding
++|- syms
++:  array
++:  The list of keynames (_string_) of the binding
++|- modifiers
++:  int
++:  The bitmask modifiers of the binding
++|- group
++:  integer
++:  The XKB layout group the binding is for
++|- command
++:  string
++:  The command this binding executes.
++
++
++## 14. GET_BINDS
++
++*MESSAGE*++
++Returns all registered bindings.
++
++*REPLY*++
++An object mapping each mode to a list of bindings. The bindings follow the
++structure as in _GET_CURRENT_BINDS_.
++
++*Example Reply:*
++```
++{
++	"default": [],
++}
++```
++
+ 
+ ## 100. GET_INPUTS
+ 
+diff --git a/swaymsg/main.c b/swaymsg/main.c
+index f408307e..9ffd7dbb 100644
+--- a/swaymsg/main.c
++++ b/swaymsg/main.c
+@@ -522,6 +522,10 @@ int main(int argc, char **argv) {
+ 		type = IPC_GET_BINDING_MODES;
+ 	} else if (strcasecmp(cmdtype, "get_binding_state") == 0) {
+ 		type = IPC_GET_BINDING_STATE;
++	} else if (strcasecmp(cmdtype, "get_current_binds") == 0) {
++		type = IPC_GET_CURRENT_BINDS;
++	} else if (strcasecmp(cmdtype, "get_binds") == 0) {
++		type = IPC_GET_BINDS;
+ 	} else if (strcasecmp(cmdtype, "get_config") == 0) {
+ 		type = IPC_GET_CONFIG;
+ 	} else if (strcasecmp(cmdtype, "send_tick") == 0) {

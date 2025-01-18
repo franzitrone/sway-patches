@@ -1,0 +1,92 @@
+commit f3275b8ec95c3ac3c608315c920515657498cd58
+Author: Timo Zuccarello <timo@zuccarello.eu>
+Date:   Tue May 28 22:12:55 2024 +0200
+
+    Add the dirtiest hack to fix my stupid broken mouse wheel.
+
+diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
+index 6063ead3..71ff452f 100644
+--- a/include/sway/input/seat.h
++++ b/include/sway/input/seat.h
+@@ -95,6 +95,7 @@ struct sway_drag {
+ 	struct wl_listener destroy;
+ };
+ 
++#define BROKEN_WHEEL_FIX_N 4
+ struct sway_seat {
+ 	struct wlr_seat *wlr_seat;
+ 	struct sway_cursor *cursor;
+@@ -127,6 +128,13 @@ struct sway_seat {
+ 
+ 	struct sway_input_method_relay im_relay;
+ 
++	struct {
++		double deltas[BROKEN_WHEEL_FIX_N];
++		int32_t deltas_discrete[BROKEN_WHEEL_FIX_N];
++		uint32_t times[BROKEN_WHEEL_FIX_N];
++		uint32_t lifetime;
++	} broken_wheel_fix;
++
+ 	struct wl_listener focus_destroy;
+ 	struct wl_listener new_node;
+ 	struct wl_listener request_start_drag;
+diff --git a/sway/input/seat.c b/sway/input/seat.c
+index 43289598..59f70cbc 100644
+--- a/sway/input/seat.c
++++ b/sway/input/seat.c
+@@ -585,6 +585,13 @@ struct sway_seat *seat_create(const char *seat_name) {
+ 
+ 	seat->deferred_bindings = create_list();
+ 
++	for (int i = 0; i < 4; ++i) {
++		seat->broken_wheel_fix.deltas[i] = 0;
++		seat->broken_wheel_fix.deltas_discrete[i] = 0;
++		seat->broken_wheel_fix.times[i] = 0;
++	}
++	seat->broken_wheel_fix.lifetime = 400;
++
+ 	wl_signal_add(&root->events.new_node, &seat->new_node);
+ 	seat->new_node.notify = handle_new_node;
+ 
+diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
+index 1dce6dae..ff8b986f 100644
+--- a/sway/input/seatop_default.c
++++ b/sway/input/seatop_default.c
+@@ -801,6 +801,37 @@ static void handle_pointer_axis(struct sway_seat *seat,
+ 	free(dev_id);
+ 
+ 	if (!handled) {
++		if (event->source == WLR_AXIS_SOURCE_WHEEL) {
++			double deltas_sum = event->delta;
++			int32_t deltas_discrete_sum = event->delta_discrete;
++			int counted = 1;
++			int free_i = -1;
++			uint32_t earliest_time = 0;
++			for (size_t i = 0; i < BROKEN_WHEEL_FIX_N; ++i) {
++				if (seat->broken_wheel_fix.times[i] == 0 || event->time_msec > seat->broken_wheel_fix.times[i] + seat->broken_wheel_fix.lifetime) {
++					// Timeout.
++					seat->broken_wheel_fix.deltas[i] = 0;
++					seat->broken_wheel_fix.deltas_discrete[i] = 0;
++					seat->broken_wheel_fix.times[i] = 0;
++					free_i = i;
++				} else {
++					deltas_sum += seat->broken_wheel_fix.deltas[i];
++					deltas_discrete_sum += seat->broken_wheel_fix.deltas_discrete[i];
++					counted++;
++					if (free_i == -1 && (earliest_time == 0 || seat->broken_wheel_fix.times[i] < earliest_time)) {
++						earliest_time = seat->broken_wheel_fix.times[i];
++						free_i = i;
++					}
++				}
++			}
++			deltas_sum /= counted;
++			deltas_discrete_sum /= counted;
++			seat->broken_wheel_fix.deltas[free_i] = event->delta;
++			seat->broken_wheel_fix.deltas_discrete[free_i] = event->delta_discrete;
++			seat->broken_wheel_fix.times[free_i] = event->time_msec;
++			event->delta = deltas_sum;
++			event->delta_discrete = deltas_discrete_sum;
++		}
+ 		wlr_seat_pointer_notify_axis(cursor->seat->wlr_seat, event->time_msec,
+ 			event->orientation, scroll_factor * event->delta,
+ 			roundf(scroll_factor * event->delta_discrete), event->source);
