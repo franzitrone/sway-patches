@@ -1,15 +1,28 @@
-commit 1ae94c18012e5bb7360d962397c438b26f5432e0
+commit f5a1061a1ea5f0059e9f9033456f6898b9d31fa0
 Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Sat Jan 18 11:47:38 2025 +0100
+Date:   Sat Jan 18 12:03:12 2025 +0100
 
     Only send frame when mouse button is actually released.
 
+diff --git a/include/sway/input/cursor.h b/include/sway/input/cursor.h
+index 46f45db1..9981fa69 100644
+--- a/include/sway/input/cursor.h
++++ b/include/sway/input/cursor.h
+@@ -123,7 +123,7 @@ void pointer_motion(struct sway_cursor *cursor, uint32_t time_msec,
+ 		struct wlr_input_device *device, double dx, double dy,
+ 		double dx_unaccel, double dy_unaccel);
+ 
+-void dispatch_cursor_button(struct sway_cursor *cursor,
++bool dispatch_cursor_button(struct sway_cursor *cursor,
+ 	struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
+ 	enum wl_pointer_button_state state);
+ 
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index e8c45118..5271efce 100644
+index 20caba0f..3797ef93 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
-@@ -355,7 +355,7 @@ static void handle_pointer_motion_absolute(
- 		dx, dy);
+@@ -387,7 +387,7 @@ int faulty_mouse_workaround_do_release_right(void* data) {
+ 	return 1;
  }
  
 -void dispatch_cursor_button(struct sway_cursor *cursor,
@@ -17,7 +30,7 @@ index e8c45118..5271efce 100644
  		struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
  		enum wl_pointer_button_state state) {
  	if (time_msec == 0) {
-@@ -661,9 +661,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -734,9 +734,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  	if (cursor->simulating_pointer_from_tool_tip &&
  			event->state == WLR_TABLET_TOOL_TIP_UP) {
  		cursor->simulating_pointer_from_tool_tip = false;
@@ -30,7 +43,7 @@ index e8c45118..5271efce 100644
  	} else if (!surface || !wlr_surface_accepts_tablet_v2(surface, tablet_v2)) {
  		// If we started holding the tool tip down on a surface that accepts
  		// tablet v2, we should notify that surface if it gets released over a
-@@ -673,9 +673,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -746,9 +746,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  				WLR_TABLET_TOOL_TIP_UP);
  		} else {
  			cursor->simulating_pointer_from_tool_tip = true;
@@ -43,7 +56,7 @@ index e8c45118..5271efce 100644
  		}
  	} else {
  		seatop_tablet_tool_tip(seat, sway_tool, event->time_msec, event->state);
-@@ -769,6 +769,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -842,6 +842,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  	// - If neither of the above are true, send the tablet events.
  	if ((cursor->tool_buttons > 0 && cursor->simulating_pointer_from_tool_button)
  		|| (cursor->tool_buttons == 0 && should_simulate_pointer)) {
@@ -51,7 +64,7 @@ index e8c45118..5271efce 100644
  		cursor->simulating_pointer_from_tool_button = true;
  
  		// TODO: the user may want to configure which tool buttons are mapped to
-@@ -776,18 +777,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -849,18 +850,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  		switch (event->state) {
  		case WLR_BUTTON_PRESSED:
  			if (cursor->tool_buttons == 0) {
