@@ -119,7 +119,7 @@ index 53cfafe7..e0efe257 100644
  	}
  	free(dev_id);
  
-+	if (event->source == WLR_AXIS_SOURCE_WHEEL) {
++	if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
 +		sway_log(SWAY_ERROR, "mouse wheel diff: %d", event->time_msec - seat->mouse_wheel_last_t);
 +		if (config->faulty_mouse_wheel_min_delay != 0 && event->time_msec < seat->mouse_wheel_last_t + config->faulty_mouse_wheel_min_delay) {
 +			sway_log(SWAY_ERROR, "cancelled!");
@@ -129,7 +129,7 @@ index 53cfafe7..e0efe257 100644
 +	}
 +
  	if (!handled) {
- 		if (event->source == WLR_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
+		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
  			/* double deltas_sum = event->delta;
 diff --git a/sway/meson.build b/sway/meson.build
 index 6675210e..735f99ec 100644

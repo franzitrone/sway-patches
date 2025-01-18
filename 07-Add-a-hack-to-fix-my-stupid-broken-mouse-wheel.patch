@@ -43,7 +43,7 @@ index ff8b986f..a9743462 100644
 @@ -802,7 +802,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
  
  	if (!handled) {
- 		if (event->source == WLR_AXIS_SOURCE_WHEEL) {
+		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
 -			double deltas_sum = event->delta;
 +			/* double deltas_sum = event->delta;
  			int32_t deltas_discrete_sum = event->delta_discrete;

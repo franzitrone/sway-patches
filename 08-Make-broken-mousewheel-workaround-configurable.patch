@@ -153,8 +153,8 @@ index a9743462..53cfafe7 100644
  	free(dev_id);
  
  	if (!handled) {
--		if (event->source == WLR_AXIS_SOURCE_WHEEL) {
-+		if (event->source == WLR_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
+-		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
++		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
  			/* double deltas_sum = event->delta;
  			int32_t deltas_discrete_sum = event->delta_discrete;
  			int counted = 1;
