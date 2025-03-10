@@ -220,7 +220,7 @@ index 709795e8..e2423580 100644
 +		return;
 +	}
 +	struct wlr_xwayland_surface *surface = view->wlr_xwayland_surface;
-+	wlr_xwayland_surface_set_maximized(surface, maximized);
++	wlr_xwayland_surface_set_maximized(surface, maximized, maximized);
 +}
 +
  static bool wants_floating(struct sway_view *view) {
