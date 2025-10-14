@@ -1,0 +1,150 @@
+From e32772eb9eb1c93fb82201e11995c64a2155b44e Mon Sep 17 00:00:00 2001
+From: Auto Commiter <autocommiter@example.org>
+Date: Mon, 24 Mar 2025 02:49:58 +0100
+Subject: [PATCH 1/2] Autocommit after patch #10:
+ patches/10-fix-faulty-mouse-workaround.patch
+
+---
+ include/sway/input/cursor.h                   |  3 ++
+ sway/commands/input/faulty_mouse_workaround.c |  4 +-
+ sway/input/cursor.c                           | 39 ++++++++++++++++---
+ 3 files changed, 38 insertions(+), 8 deletions(-)
+
+diff --git a/include/sway/input/cursor.h b/include/sway/input/cursor.h
+index 9981fa69..ded47bea 100644
+--- a/include/sway/input/cursor.h
++++ b/include/sway/input/cursor.h
+@@ -17,10 +17,13 @@
+ 
+ struct sway_faulty_mouse_workaround {
+ 	uint32_t released_time;
++	uint32_t pressed_time;
+ 	struct wlr_input_device *device;
+ 	uint32_t delay;
+ 	uint32_t button;
+ 	struct wl_event_source *timer;
++	struct wl_event_source *active_timer;
++	bool active;
+ };
+ 
+ struct sway_cursor {
+diff --git a/sway/commands/input/faulty_mouse_workaround.c b/sway/commands/input/faulty_mouse_workaround.c
+index 4c7d66ec..60ed4e14 100644
+--- a/sway/commands/input/faulty_mouse_workaround.c
++++ b/sway/commands/input/faulty_mouse_workaround.c
+@@ -18,9 +18,9 @@ struct cmd_results *input_cmd_faulty_mouse_workaround(int argc, char **argv) {
+ 	if (delay < 0) {
+ 		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround release delay cannot be negative");
+ 	}
+-	if (strcmp(argv[0], "left")) {
++	if (!strcmp(argv[0], "left")) {
+ 		ic->faulty_mouse_workaround_delay_left = delay;
+-	} else if (strcmp(argv[0], "right")) {
++	} else if (!strcmp(argv[0], "right")) {
+ 		ic->faulty_mouse_workaround_delay_right = delay;
+ 	} else {
+ 		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround button must be either left or right.");
+diff --git a/sway/input/cursor.c b/sway/input/cursor.c
+index 874c4569..eba32997 100644
+--- a/sway/input/cursor.c
++++ b/sway/input/cursor.c
+@@ -361,17 +361,20 @@ void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_
+ 	/* sway_log(SWAY_ERROR, "FINALLY RELEASING. time_msec %u, button %u", workaround->released_time + workaround->delay, workaround->button); */
+ 	workaround->released_time = 0;
+ 	workaround->device = 0;
++	workaround->active = false;
+ }
+ 
+ void faulty_mouse_workaround_stop_release_later(struct sway_cursor *cursor, struct sway_faulty_mouse_workaround *workaround) {
+ 	wl_event_source_timer_update(workaround->timer, 0);
+ 	workaround->released_time = 0;
+ 	workaround->device = 0;
++	workaround->active = false;
+ }
+ 
+ void faulty_mouse_workaround_release_later(struct sway_cursor *cursor, struct sway_faulty_mouse_workaround *workaround, struct wlr_input_device *device, uint32_t time_msec, uint32_t delay) {
+ 	workaround->released_time = time_msec;
+ 	workaround->device = device;
++	workaround->delay = delay;
+ 	wl_event_source_timer_update(workaround->timer, delay);
+ }
+ 
+@@ -387,6 +390,18 @@ int faulty_mouse_workaround_do_release_right(void* data) {
+ 	return 1;
+ }
+ 
++int faulty_mouse_workaround_do_activate_left(void* data) {
++	struct sway_cursor *cursor = data;
++	cursor->faulty_mouse_workaround_left.active = true;
++	return 1;
++}
++
++int faulty_mouse_workaround_do_activate_right(void* data) {
++	struct sway_cursor *cursor = data;
++	cursor->faulty_mouse_workaround_right.active = true;
++	return 1;
++}
++
+ bool dispatch_cursor_button(struct sway_cursor *cursor,
+ 		struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
+ 		enum wl_pointer_button_state state) {
+@@ -413,21 +428,29 @@ bool dispatch_cursor_button(struct sway_cursor *cursor,
+ 			if (button == 272) {
+ 				workaround = &cursor->faulty_mouse_workaround_left;
+ 				delay = &ic->faulty_mouse_workaround_delay_left;
++				if (workaround != NULL) workaround->delay = *delay;
+ 			} else if (button == 273) {
+ 				workaround = &cursor->faulty_mouse_workaround_right;
+ 				delay = &ic->faulty_mouse_workaround_delay_right;
++				if (workaround != NULL) workaround->delay = *delay;
+ 			}
+ 			if (workaround != NULL && delay != NULL) {
+-				if (state == WL_POINTER_BUTTON_STATE_RELEASED && *delay != 0) {
+-					faulty_mouse_workaround_release_later(cursor, workaround, device, time_msec, *delay);
+-					/* sway_log(SWAY_ERROR, "RELEASING LATER. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
+-					return false;
++				if (state == WL_POINTER_BUTTON_STATE_RELEASED) {
++					wl_event_source_timer_update(workaround->active_timer, 0);
++					if (*delay != 0 && workaround->active) {
++						faulty_mouse_workaround_release_later(cursor, workaround, device, time_msec, *delay);
++						/* sway_log(SWAY_ERROR, "RELEASING LATER. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
++						return false;
++					}
+ 				} else if (state == WL_POINTER_BUTTON_STATE_PRESSED) {
+ 					if (workaround->released_time != 0) {
+ 						/* sway_log(SWAY_ERROR, "REPRESS IGNORED. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
+ 						faulty_mouse_workaround_stop_release_later(cursor, workaround);
+ 						return false;
+ 					}
++					if (!workaround->active) {
++						wl_event_source_timer_update(workaround->active_timer, *delay * 2);
++					}
+ 				}
+ 			}
+ 		}
+@@ -1231,16 +1254,20 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+ 	cursor->cursor = wlr_cursor;
+ 
+ 	cursor->faulty_mouse_workaround_left.released_time = 0;
++	cursor->faulty_mouse_workaround_left.active = false;
+ 	cursor->faulty_mouse_workaround_left.device = 0;
+-	cursor->faulty_mouse_workaround_left.delay = 1000;
++	cursor->faulty_mouse_workaround_left.delay = 0;
+ 	cursor->faulty_mouse_workaround_left.button = 272;
+ 	cursor->faulty_mouse_workaround_left.timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_release_left, cursor);
++	cursor->faulty_mouse_workaround_left.active_timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_activate_left, cursor);
+ 
+ 	cursor->faulty_mouse_workaround_right.released_time = 0;
++	cursor->faulty_mouse_workaround_right.active = false;
+ 	cursor->faulty_mouse_workaround_right.device = 0;
+-	cursor->faulty_mouse_workaround_right.delay = 1000;
++	cursor->faulty_mouse_workaround_right.delay = 0;
+ 	cursor->faulty_mouse_workaround_right.button = 273;
+ 	cursor->faulty_mouse_workaround_right.timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_release_right, cursor);
++	cursor->faulty_mouse_workaround_right.active_timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_activate_right, cursor);
+ 
+ 	return cursor;
+ }
+-- 
+2.49.0
+
