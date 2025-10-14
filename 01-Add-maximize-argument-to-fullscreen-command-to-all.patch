@@ -1,6 +1,6 @@
-commit 63340160844a6fe6f8288a1253df00a362a0abc0
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Thu Feb 8 14:08:00 2024 +0100
+commit d379fcc6e0fbb207576d731af4668dd9efb69362
+Author: Franziska Zuccarello <franziska@zuccarello.eu>
+Date:   Tue Oct 14 12:57:32 2025 +0200
 
     Add "maximize" argument to fullscreen command to allow maximizing.
     
@@ -16,10 +16,10 @@ Date:   Thu Feb 8 14:08:00 2024 +0100
     can be used as a flag in both global and workspace fullscreen modes.
 
 diff --git a/include/sway/tree/container.h b/include/sway/tree/container.h
-index 42fb71bf..44b3e5d3 100644
+index e18fd00a..756dc620 100644
 --- a/include/sway/tree/container.h
 +++ b/include/sway/tree/container.h
-@@ -25,9 +25,10 @@ enum sway_container_border {
+@@ -26,9 +26,10 @@ enum sway_container_border {
  };
  
  enum sway_fullscreen_mode {
@@ -34,17 +34,17 @@ index 42fb71bf..44b3e5d3 100644
  
  struct sway_root;
 diff --git a/include/sway/tree/view.h b/include/sway/tree/view.h
-index 76cfdf3a..a94baccc 100644
+index ae81c5bb..d3a917cf 100644
 --- a/include/sway/tree/view.h
 +++ b/include/sway/tree/view.h
-@@ -43,6 +43,7 @@ struct sway_view_impl {
+@@ -53,6 +53,7 @@ struct sway_view_impl {
  	void (*set_activated)(struct sway_view *view, bool activated);
  	void (*set_tiled)(struct sway_view *view, bool tiled);
  	void (*set_fullscreen)(struct sway_view *view, bool fullscreen);
 +	void (*set_maximized)(struct sway_view *view, bool maximized);
  	void (*set_resizing)(struct sway_view *view, bool resizing);
  	bool (*wants_floating)(struct sway_view *view);
- 	void (*for_each_surface)(struct sway_view *view,
+ 	bool (*is_transient_for)(struct sway_view *child,
 diff --git a/sway/commands/focus.c b/sway/commands/focus.c
 index facd82de..e4d1b9d9 100644
 --- a/sway/commands/focus.c
@@ -119,7 +119,7 @@ index 21c1e9a0..7bba0bdf 100644
  
  	container_set_fullscreen(container, mode);
 diff --git a/sway/commands/move.c b/sway/commands/move.c
-index 69ed06c0..e1d298a5 100644
+index 90e8585b..bee79a8b 100644
 --- a/sway/commands/move.c
 +++ b/sway/commands/move.c
 @@ -283,15 +283,14 @@ static bool container_move_to_next_output(struct sway_container *container,
@@ -182,10 +182,10 @@ index 500a497d..7851014b 100644
  					"Cannot split a hidden scratchpad container");
  		}
 diff --git a/sway/desktop/xdg_shell.c b/sway/desktop/xdg_shell.c
-index 6dde98bd..a7a351e4 100644
+index 696a45ad..69042f23 100644
 --- a/sway/desktop/xdg_shell.c
 +++ b/sway/desktop/xdg_shell.c
-@@ -191,6 +191,13 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
+@@ -218,6 +218,13 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
  	wlr_xdg_toplevel_set_fullscreen(view->wlr_xdg_toplevel, fullscreen);
  }
  
@@ -199,19 +199,19 @@ index 6dde98bd..a7a351e4 100644
  static void set_resizing(struct sway_view *view, bool resizing) {
  	if (xdg_shell_view_from_view(view) == NULL) {
  		return;
-@@ -270,6 +277,7 @@ static const struct sway_view_impl view_impl = {
+@@ -280,6 +287,7 @@ static const struct sway_view_impl view_impl = {
  	.set_activated = set_activated,
  	.set_tiled = set_tiled,
  	.set_fullscreen = set_fullscreen,
 +	.set_maximized = set_maximized,
  	.set_resizing = set_resizing,
  	.wants_floating = wants_floating,
- 	.for_each_surface = for_each_surface,
+ 	.is_transient_for = is_transient_for,
 diff --git a/sway/desktop/xwayland.c b/sway/desktop/xwayland.c
-index 709795e8..e2423580 100644
+index 76e63ce1..60159a96 100644
 --- a/sway/desktop/xwayland.c
 +++ b/sway/desktop/xwayland.c
-@@ -321,6 +321,14 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
+@@ -307,6 +307,14 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
  	wlr_xwayland_surface_set_fullscreen(surface, fullscreen);
  }
  
@@ -226,7 +226,7 @@ index 709795e8..e2423580 100644
  static bool wants_floating(struct sway_view *view) {
  	if (xwayland_view_from_view(view) == NULL) {
  		return false;
-@@ -420,6 +428,7 @@ static const struct sway_view_impl view_impl = {
+@@ -406,6 +414,7 @@ static const struct sway_view_impl view_impl = {
  	.set_activated = set_activated,
  	.set_tiled = set_tiled,
  	.set_fullscreen = set_fullscreen,
@@ -235,10 +235,10 @@ index 709795e8..e2423580 100644
  	.is_transient_for = is_transient_for,
  	.close = _close,
 diff --git a/sway/tree/container.c b/sway/tree/container.c
-index 9b90b774..dbf48c8c 100644
+index c9ec852f..d72d64d4 100644
 --- a/sway/tree/container.c
 +++ b/sway/tree/container.c
-@@ -99,10 +99,10 @@ void container_begin_destroy(struct sway_container *con) {
+@@ -535,10 +535,10 @@ void container_begin_destroy(struct sway_container *con) {
  	}
  	// The workspace must have the fullscreen pointer cleared so that the
  	// seat code can find an appropriate new focus.
@@ -251,7 +251,7 @@ index 9b90b774..dbf48c8c 100644
  		container_fullscreen_disable(con);
  	}
  
-@@ -117,7 +117,7 @@ void container_begin_destroy(struct sway_container *con) {
+@@ -553,7 +553,7 @@ void container_begin_destroy(struct sway_container *con) {
  		root_scratchpad_remove_container(con);
  	}
  
@@ -260,7 +260,7 @@ index 9b90b774..dbf48c8c 100644
  		container_fullscreen_disable(con);
  	}
  
-@@ -1083,15 +1083,24 @@ void container_end_mouse_operation(struct sway_container *container) {
+@@ -1233,26 +1233,35 @@ void container_end_mouse_operation(struct sway_container *container) {
  	}
  }
  
@@ -287,9 +287,6 @@ index 9b90b774..dbf48c8c 100644
 +				con->view->foreign_toplevel, enable && maximize);
  		}
  	}
- 
-@@ -1124,13 +1133,13 @@ static void set_fullscreen(struct sway_container *con, bool enable) {
- 	wlr_linux_dmabuf_feedback_v1_finish(&feedback);
  }
  
 -static void container_fullscreen_workspace(struct sway_container *con) {
@@ -305,7 +302,7 @@ index 9b90b774..dbf48c8c 100644
  
  	con->saved_x = con->pending.x;
  	con->saved_y = con->pending.y;
-@@ -1158,12 +1167,12 @@ static void container_fullscreen_workspace(struct sway_container *con) {
+@@ -1280,12 +1289,12 @@ static void container_fullscreen_workspace(struct sway_container *con) {
  	ipc_event_window(con, "fullscreen_mode");
  }
  
@@ -320,7 +317,7 @@ index 9b90b774..dbf48c8c 100644
  
  	root->fullscreen_global = con;
  	con->saved_x = con->pending.x;
-@@ -1179,7 +1188,7 @@ static void container_fullscreen_global(struct sway_container *con) {
+@@ -1301,7 +1310,7 @@ static void container_fullscreen_global(struct sway_container *con) {
  		}
  	}
  
@@ -329,7 +326,7 @@ index 9b90b774..dbf48c8c 100644
  	container_end_mouse_operation(con);
  	ipc_event_window(con, "fullscreen_mode");
  }
-@@ -1189,7 +1198,7 @@ void container_fullscreen_disable(struct sway_container *con) {
+@@ -1311,7 +1320,7 @@ void container_fullscreen_disable(struct sway_container *con) {
  				"Expected a fullscreen container")) {
  		return;
  	}
@@ -338,7 +335,7 @@ index 9b90b774..dbf48c8c 100644
  
  	if (container_is_floating(con)) {
  		con->pending.x = con->saved_x;
-@@ -1198,7 +1207,7 @@ void container_fullscreen_disable(struct sway_container *con) {
+@@ -1320,7 +1329,7 @@ void container_fullscreen_disable(struct sway_container *con) {
  		con->pending.height = con->saved_height;
  	}
  
@@ -347,7 +344,7 @@ index 9b90b774..dbf48c8c 100644
  		if (con->pending.workspace) {
  			con->pending.workspace->fullscreen = NULL;
  			if (container_is_floating(con)) {
-@@ -1242,28 +1251,24 @@ void container_set_fullscreen(struct sway_container *con,
+@@ -1364,28 +1373,24 @@ void container_set_fullscreen(struct sway_container *con,
  		return;
  	}
  
@@ -383,7 +380,7 @@ index 9b90b774..dbf48c8c 100644
  	}
  }
  
-@@ -1400,7 +1405,7 @@ list_t *container_get_current_siblings(struct sway_container *container) {
+@@ -1441,7 +1446,7 @@ int container_sibling_index(struct sway_container *child) {
  }
  
  void container_handle_fullscreen_reparent(struct sway_container *con) {
@@ -392,7 +389,7 @@ index 9b90b774..dbf48c8c 100644
  			con->pending.workspace->fullscreen == con) {
  		return;
  	}
-@@ -1460,10 +1465,10 @@ void container_add_child(struct sway_container *parent,
+@@ -1501,10 +1506,10 @@ void container_add_child(struct sway_container *parent,
  }
  
  void container_detach(struct sway_container *child) {
@@ -405,7 +402,7 @@ index 9b90b774..dbf48c8c 100644
  		root->fullscreen_global = NULL;
  	}
  
-@@ -1514,16 +1519,10 @@ void container_replace(struct sway_container *container,
+@@ -1555,16 +1560,10 @@ void container_replace(struct sway_container *container,
  	if (scratchpad) {
  		root_scratchpad_add_container(replacement, ws);
  	}
@@ -426,7 +423,7 @@ index 9b90b774..dbf48c8c 100644
  	}
  }
  
-@@ -1575,7 +1574,7 @@ struct sway_container *container_split(struct sway_container *child,
+@@ -1616,7 +1615,7 @@ struct sway_container *container_split(struct sway_container *child,
  
  	if (set_focus) {
  		seat_set_raw_focus(seat, &cont->node);
@@ -436,10 +433,10 @@ index 9b90b774..dbf48c8c 100644
  		} else {
  			seat_set_raw_focus(seat, &child->node);
 diff --git a/sway/tree/node.c b/sway/tree/node.c
-index 12361c75..48d88d12 100644
+index 48ae325e..7b887b1a 100644
 --- a/sway/tree/node.c
 +++ b/sway/tree/node.c
-@@ -143,7 +143,7 @@ list_t *node_get_children(struct sway_node *node) {
+@@ -142,7 +142,7 @@ list_t *node_get_children(struct sway_node *node) {
  
  bool node_has_ancestor(struct sway_node *node, struct sway_node *ancestor) {
  	if (ancestor->type == N_ROOT && node->type == N_CONTAINER &&
@@ -448,7 +445,7 @@ index 12361c75..48d88d12 100644
  		return true;
  	}
  	struct sway_node *parent = node_get_parent(node);
-@@ -152,7 +152,7 @@ bool node_has_ancestor(struct sway_node *node, struct sway_node *ancestor) {
+@@ -151,7 +151,7 @@ bool node_has_ancestor(struct sway_node *node, struct sway_node *ancestor) {
  			return true;
  		}
  		if (ancestor->type == N_ROOT && parent->type == N_CONTAINER &&
@@ -457,24 +454,11 @@ index 12361c75..48d88d12 100644
  			return true;
  		}
  		parent = node_get_parent(parent);
-diff --git a/sway/tree/root.c b/sway/tree/root.c
-index 381e83de..4988f182 100644
---- a/sway/tree/root.c
-+++ b/sway/tree/root.c
-@@ -209,7 +209,7 @@ void root_scratchpad_hide(struct sway_container *con) {
- 	struct sway_node *focus = seat_get_focus_inactive(seat, &root->node);
- 	struct sway_workspace *ws = con->pending.workspace;
- 
--	if (con->pending.fullscreen_mode == FULLSCREEN_GLOBAL && !con->pending.workspace) {
-+	if (con->pending.fullscreen_mode & FULLSCREEN_GLOBAL && !con->pending.workspace) {
- 		// If the container was made fullscreen global while in the scratchpad,
- 		// it should be shown until fullscreen has been disabled
- 		return;
 diff --git a/sway/tree/view.c b/sway/tree/view.c
-index bd2268fd..e547741a 100644
+index 3d621124..8e79e98d 100644
 --- a/sway/tree/view.c
 +++ b/sway/tree/view.c
-@@ -244,18 +244,18 @@ void view_autoconfigure(struct sway_view *view) {
+@@ -302,18 +302,18 @@ void view_autoconfigure(struct sway_view *view) {
  	struct sway_workspace *ws = con->pending.workspace;
  
  	if (container_is_scratchpad_hidden(con) &&
@@ -496,7 +480,7 @@ index bd2268fd..e547741a 100644
  		con->pending.content_x = root->x;
  		con->pending.content_y = root->y;
  		con->pending.content_width = root->width;
-@@ -629,7 +629,7 @@ static bool should_focus(struct sway_view *view) {
+@@ -651,7 +651,7 @@ static bool should_focus(struct sway_view *view) {
  	struct sway_workspace *prev_ws = seat_get_focused_workspace(seat);
  	struct sway_workspace *map_ws = view->container->pending.workspace;
  
@@ -505,7 +489,7 @@ index bd2268fd..e547741a 100644
  		return true;
  	}
  
-@@ -1373,11 +1373,11 @@ bool view_is_visible(struct sway_view *view) {
+@@ -1110,11 +1110,11 @@ bool view_is_visible(struct sway_view *view) {
  		return false;
  	}
  	struct sway_workspace *workspace = view->container->pending.workspace;
