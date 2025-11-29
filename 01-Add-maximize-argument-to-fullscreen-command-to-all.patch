@@ -1,6 +1,6 @@
-commit d379fcc6e0fbb207576d731af4668dd9efb69362
+commit 338f42e623a9a2f734ae806fd8402c480451677f
 Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Tue Oct 14 12:57:32 2025 +0200
+Date:   Sat Nov 29 13:30:58 2025 +0100
 
     Add "maximize" argument to fullscreen command to allow maximizing.
     
@@ -182,7 +182,7 @@ index 500a497d..7851014b 100644
  					"Cannot split a hidden scratchpad container");
  		}
 diff --git a/sway/desktop/xdg_shell.c b/sway/desktop/xdg_shell.c
-index 696a45ad..69042f23 100644
+index 48638817..8fd4ba42 100644
 --- a/sway/desktop/xdg_shell.c
 +++ b/sway/desktop/xdg_shell.c
 @@ -218,6 +218,13 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
@@ -208,7 +208,7 @@ index 696a45ad..69042f23 100644
  	.wants_floating = wants_floating,
  	.is_transient_for = is_transient_for,
 diff --git a/sway/desktop/xwayland.c b/sway/desktop/xwayland.c
-index 76e63ce1..60159a96 100644
+index 65016b3b..a4d08057 100644
 --- a/sway/desktop/xwayland.c
 +++ b/sway/desktop/xwayland.c
 @@ -307,6 +307,14 @@ static void set_fullscreen(struct sway_view *view, bool fullscreen) {
@@ -455,7 +455,7 @@ index 48ae325e..7b887b1a 100644
  		}
  		parent = node_get_parent(parent);
 diff --git a/sway/tree/view.c b/sway/tree/view.c
-index 3d621124..8e79e98d 100644
+index be813be9..57aa5a27 100644
 --- a/sway/tree/view.c
 +++ b/sway/tree/view.c
 @@ -302,18 +302,18 @@ void view_autoconfigure(struct sway_view *view) {
@@ -468,8 +468,8 @@ index 3d621124..8e79e98d 100644
  	}
  	struct sway_output *output = ws ? ws->output : NULL;
  
--	if (con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
-+	if (con->pending.fullscreen_mode & FULLSCREEN_WORKSPACE) {
+-	if (output && con->pending.fullscreen_mode == FULLSCREEN_WORKSPACE) {
++	if (output && con->pending.fullscreen_mode & FULLSCREEN_WORKSPACE) {
  		con->pending.content_x = output->lx;
  		con->pending.content_y = output->ly;
  		con->pending.content_width = output->width;
