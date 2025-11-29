@@ -120,9 +120,9 @@ index 53cfafe7..e0efe257 100644
  	free(dev_id);
  
 +	if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
-+		sway_log(SWAY_ERROR, "mouse wheel diff: %d", event->time_msec - seat->mouse_wheel_last_t);
++		/* sway_log(SWAY_ERROR, "mouse wheel diff: %d", event->time_msec - seat->mouse_wheel_last_t); */
 +		if (config->faulty_mouse_wheel_min_delay != 0 && event->time_msec < seat->mouse_wheel_last_t + config->faulty_mouse_wheel_min_delay) {
-+			sway_log(SWAY_ERROR, "cancelled!");
++			/* sway_log(SWAY_ERROR, "cancelled!"); */
 +			handled = true;
 +		}
 +		seat->mouse_wheel_last_t = event->time_msec;

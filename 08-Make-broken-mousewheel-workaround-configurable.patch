@@ -80,7 +80,7 @@ index 00000000..abc74ba3
 +	}
 +
 +	config->faulty_mouse_wheel_workaround = delay;
-+	sway_log(SWAY_ERROR, "faulty_mouse_wheel_workaround = %d", delay);
++	/* sway_log(SWAY_ERROR, "faulty_mouse_wheel_workaround = %d", delay); */
 +
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
