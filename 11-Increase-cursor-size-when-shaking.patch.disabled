@@ -1,27 +1,27 @@
-commit 79e6c162fdeea296deb033eda3dca8cc71dc3e68
+commit 120fe5028cca0f0f7d2f46a27ad9d3b2d38f0219
 Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Tue Dec 9 04:25:41 2025 +0100
+Date:   Tue Dec 9 04:32:07 2025 +0100
 
     Increase cursor size when shaking.
 
 diff --git a/include/sway/input/cursor.h b/include/sway/input/cursor.h
-index 527d0350..94f18184 100644
+index ded47bea..0359371c 100644
 --- a/include/sway/input/cursor.h
 +++ b/include/sway/input/cursor.h
-@@ -80,6 +80,11 @@ struct sway_cursor {
- 	enum seat_config_hide_cursor_when_typing hide_when_typing;
+@@ -94,6 +94,11 @@ struct sway_cursor {
  
- 	size_t pressed_button_count;
+ 	struct sway_faulty_mouse_workaround faulty_mouse_workaround_left;
+ 	struct sway_faulty_mouse_workaround faulty_mouse_workaround_right;
 +
-+	double accumulated_velocity;
-+	double shake_size_mult;
-+	int last_xcursor_theme_size;
-+	struct wl_event_source *shake_size_timer;
++ 	double accumulated_velocity;
++ 	double shake_size_mult;
++ 	int last_xcursor_theme_size;
++ 	struct wl_event_source *shake_size_timer;
  };
  
  struct sway_node;
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index df62ef41..6f2ba8e6 100644
+index eb41729a..1657a12b 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -186,6 +186,41 @@ static int hide_notify(void *data) {
@@ -74,7 +74,7 @@ index df62ef41..6f2ba8e6 100644
  	wlr_cursor_move(cursor->cursor, device, dx, dy);
  
  	seatop_pointer_motion(cursor->seat, time_msec);
-@@ -1065,6 +1101,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+@@ -1163,6 +1199,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
  
  	cursor->previous.x = wlr_cursor->x;
  	cursor->previous.y = wlr_cursor->y;
@@ -84,7 +84,7 @@ index df62ef41..6f2ba8e6 100644
  
  	cursor->seat = seat;
  	wlr_cursor_attach_output_layout(wlr_cursor, root->output_layout);
-@@ -1072,6 +1111,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+@@ -1170,6 +1209,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
  	cursor->hide_source = wl_event_loop_add_timer(server.wl_event_loop,
  			hide_notify, cursor);
  
@@ -94,9 +94,9 @@ index df62ef41..6f2ba8e6 100644
  	wl_list_init(&cursor->image_surface_destroy.link);
  	cursor->image_surface_destroy.notify = handle_image_surface_destroy;
  
-@@ -1150,6 +1192,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
- 
- 	cursor->cursor = wlr_cursor;
+@@ -1264,6 +1306,9 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+ 	cursor->faulty_mouse_workaround_right.timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_release_right, cursor);
+ 	cursor->faulty_mouse_workaround_right.active_timer = wl_event_loop_add_timer(server.wl_event_loop, &faulty_mouse_workaround_do_activate_right, cursor);
  
 +	wl_event_source_timer_update(
 +			cursor->shake_size_timer, 33);
