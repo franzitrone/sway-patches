@@ -1,4 +1,4 @@
-From ea31165aadb7b906b11a814f3f352067226a1a16 Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Fri, 19 Dec 2025 16:25:35 +0100
 Subject: [PATCH] Add option to wrap mouse cursor at horizontal output layout
@@ -143,4 +143,3 @@ index 2d8da269..dfafed67 100644
  	'commands/new_float.c',
 -- 
 2.52.0
-

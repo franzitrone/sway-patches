@@ -1,4 +1,4 @@
-From cda8ab6a60f30330dcefbea15df7ad481db7549e Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Sat, 18 Jan 2025 12:40:52 +0100
 Subject: [PATCH] Only send frame when mouse button is actually released.
@@ -115,4 +115,3 @@ index 228613d8..24036b11 100644
  
 -- 
 2.52.0
-

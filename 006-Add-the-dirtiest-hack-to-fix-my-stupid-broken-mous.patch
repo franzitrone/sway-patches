@@ -1,4 +1,4 @@
-From 8ad5e6c78e274722508be26affb47e3ba4f4602c Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Tue, 28 May 2024 22:12:55 +0200
 Subject: [PATCH] Add the dirtiest hack to fix my stupid broken mouse wheel.
@@ -97,4 +97,3 @@ index df8232af..b82bb401 100644
  			roundf(scroll_factor * event->delta_discrete), event->source,
 -- 
 2.52.0
-

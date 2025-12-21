@@ -1,4 +1,4 @@
-From 25262a273fd9edf3eee0dc7bf43854a3e34347e0 Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Tue, 14 May 2024 16:38:49 +0200
 Subject: [PATCH] Add IPC commands to return bindings.
@@ -324,4 +324,3 @@ index d58f29e2..26279a58 100644
  	} else if (strcasecmp(cmdtype, "send_tick") == 0) {
 -- 
 2.52.0
-

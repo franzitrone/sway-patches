@@ -1,4 +1,4 @@
-From 0629cb80b08e49756ed9fba5f152446d988d3351 Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Fri, 31 May 2024 18:11:13 +0200
 Subject: [PATCH] Make broken mousewheel workaround configurable.
@@ -195,4 +195,3 @@ index 45c7b7d9..e82769c3 100644
  	'commands/bar/binding_mode_indicator.c',
 -- 
 2.52.0
-

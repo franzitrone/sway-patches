@@ -1,4 +1,4 @@
-From bf7b68f84f8973173c4b7d74b25578b75d55e6b1 Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Sat, 11 May 2024 22:36:32 +0200
 Subject: [PATCH] Add a delay before releasing mouse buttons to compensate for
@@ -276,4 +276,3 @@ index cb03a4d2..45c7b7d9 100644
  	'commands/input/map_to_output.c',
 -- 
 2.52.0
-

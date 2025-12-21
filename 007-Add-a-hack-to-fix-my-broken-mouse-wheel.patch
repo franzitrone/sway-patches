@@ -1,4 +1,4 @@
-From 755c297c59a5c890433e5b47b1599c58ef92141f Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Wed, 29 May 2024 01:12:16 +0200
 Subject: [PATCH] Add a hack to fix my broken mouse wheel.
@@ -150,4 +150,3 @@ index b82bb401..640d0918 100644
  			event->orientation, scroll_factor * event->delta,
 -- 
 2.52.0
-

@@ -1,4 +1,4 @@
-From 4e220c6b43c8acd3e644054197bc70ad94ecc94e Mon Sep 17 00:00:00 2001
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
 From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Mon, 24 Mar 2025 02:49:58 +0100
 Subject: [PATCH] Fix faulty mouse workaround.
@@ -146,4 +146,3 @@ index 24036b11..eb41729a 100644
  }
 -- 
 2.52.0
-
