@@ -1,14 +1,28 @@
-commit d8629a5676f9cdc154d5f6220da5fd46390c7a4b
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Fri May 31 18:11:13 2024 +0200
+From 0629cb80b08e49756ed9fba5f152446d988d3351 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Fri, 31 May 2024 18:11:13 +0200
+Subject: [PATCH] Make broken mousewheel workaround configurable.
 
-    Make broken mousewheel workaround configurable.
+---
+ include/sway/commands.h                       |  1 +
+ include/sway/config.h                         |  2 ++
+ include/sway/input/seat.h                     |  1 -
+ sway/commands.c                               |  1 +
+ sway/commands/faulty_mouse_wheel_workaround.c | 25 ++++++++++++++++
+ .../input/faulty_mouse_wheel_workaround.c     | 30 +++++++++++++++++++
+ sway/config.c                                 |  2 ++
+ sway/input/seat.c                             |  1 -
+ sway/input/seatop_default.c                   |  4 +--
+ sway/meson.build                              |  1 +
+ 10 files changed, 64 insertions(+), 4 deletions(-)
+ create mode 100644 sway/commands/faulty_mouse_wheel_workaround.c
+ create mode 100644 sway/commands/input/faulty_mouse_wheel_workaround.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 2d3eedd4..681d0e5a 100644
+index 496e3da4..75a173c4 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
-@@ -229,6 +229,7 @@ sway_cmd cmd_workspace;
+@@ -201,6 +201,7 @@ sway_cmd cmd_workspace;
  sway_cmd cmd_workspace_layout;
  sway_cmd cmd_ws_auto_back_and_forth;
  sway_cmd cmd_xwayland;
@@ -17,10 +31,10 @@ index 2d3eedd4..681d0e5a 100644
  sway_cmd bar_cmd_bindcode;
  sway_cmd bar_cmd_binding_mode_indicator;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index ce146f1c..f5a439f8 100644
+index 4360ad74..e58d16c5 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -623,6 +623,8 @@ struct sway_config {
+@@ -604,6 +604,8 @@ struct sway_config {
  			char **argv;
  		} leftovers;
  	} handler_context;
@@ -30,10 +44,10 @@ index ce146f1c..f5a439f8 100644
  
  /**
 diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
-index 98c1ae6e..3fd6be4b 100644
+index e2b3287c..9c1ab1f8 100644
 --- a/include/sway/input/seat.h
 +++ b/include/sway/input/seat.h
-@@ -132,7 +132,6 @@ struct sway_seat {
+@@ -123,7 +123,6 @@ struct sway_seat {
  		double deltas[BROKEN_WHEEL_FIX_N];
  		int32_t deltas_discrete[BROKEN_WHEEL_FIX_N];
  		uint32_t times[BROKEN_WHEEL_FIX_N];
@@ -42,11 +56,11 @@ index 98c1ae6e..3fd6be4b 100644
  
  	struct wl_listener focus_destroy;
 diff --git a/sway/commands.c b/sway/commands.c
-index 2e048203..9faedf3c 100644
+index c2c12ee6..b8bc92d5 100644
 --- a/sway/commands.c
 +++ b/sway/commands.c
-@@ -73,6 +73,7 @@ static const struct cmd_handler handlers[] = {
- 	{ "dim_inactive_colors.urgent", cmd_dim_inactive_colors_urgent },
+@@ -59,6 +59,7 @@ static const struct cmd_handler handlers[] = {
+ 	{ "default_floating_border", cmd_default_floating_border },
  	{ "exec", cmd_exec },
  	{ "exec_always", cmd_exec_always },
 +	{ "faulty_mouse_wheel_workaround", cmd_faulty_mouse_wheel_workaround },
@@ -55,7 +69,7 @@ index 2e048203..9faedf3c 100644
  	{ "floating_modifier", cmd_floating_modifier },
 diff --git a/sway/commands/faulty_mouse_wheel_workaround.c b/sway/commands/faulty_mouse_wheel_workaround.c
 new file mode 100644
-index 00000000..abc74ba3
+index 00000000..fa10dcc9
 --- /dev/null
 +++ b/sway/commands/faulty_mouse_wheel_workaround.c
 @@ -0,0 +1,25 @@
@@ -121,12 +135,12 @@ index 00000000..ed8a9003
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
 diff --git a/sway/config.c b/sway/config.c
-index 616965c1..7076a10c 100644
+index d579022d..287ffb9d 100644
 --- a/sway/config.c
 +++ b/sway/config.c
-@@ -376,6 +376,8 @@ static void config_defaults(struct sway_config *config) {
- 	config->keysym_translation_state =
- 		keysym_translation_state_create(rules);
+@@ -354,6 +354,8 @@ static void config_defaults(struct sway_config *config) {
+ 		goto cleanup;
+ 	}
  
 +	config->faulty_mouse_wheel_workaround = 0;
 +
@@ -134,10 +148,10 @@ index 616965c1..7076a10c 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index f9456f9c..b24949ce 100644
+index 87969efb..da84224b 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
-@@ -590,7 +590,6 @@ struct sway_seat *seat_create(const char *seat_name) {
+@@ -566,7 +566,6 @@ struct sway_seat *seat_create(const char *seat_name) {
  		seat->broken_wheel_fix.deltas_discrete[i] = 0;
  		seat->broken_wheel_fix.times[i] = 0;
  	}
@@ -146,10 +160,10 @@ index f9456f9c..b24949ce 100644
  	wl_signal_add(&root->events.new_node, &seat->new_node);
  	seat->new_node.notify = handle_new_node;
 diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
-index a9743462..53cfafe7 100644
+index 640d0918..429194fe 100644
 --- a/sway/input/seatop_default.c
 +++ b/sway/input/seatop_default.c
-@@ -801,7 +801,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+@@ -793,7 +793,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
  	free(dev_id);
  
  	if (!handled) {
@@ -158,7 +172,7 @@ index a9743462..53cfafe7 100644
  			/* double deltas_sum = event->delta;
  			int32_t deltas_discrete_sum = event->delta_discrete;
  			int counted = 1;
-@@ -851,7 +851,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+@@ -843,7 +843,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
  					earliest_time = seat->broken_wheel_fix.times[first];
  				}
  
@@ -168,10 +182,10 @@ index a9743462..53cfafe7 100644
  					if (is_last) {
  						seat->broken_wheel_fix.deltas[first] = 0;
 diff --git a/sway/meson.build b/sway/meson.build
-index cdc0f673..6675210e 100644
+index 45c7b7d9..e82769c3 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
-@@ -147,6 +147,7 @@ sway_sources = files(
+@@ -124,6 +124,7 @@ sway_sources = files(
  	'commands/workspace_layout.c',
  	'commands/ws_auto_back_and_forth.c',
  	'commands/xwayland.c',
@@ -179,3 +193,6 @@ index cdc0f673..6675210e 100644
  
  	'commands/bar/bind.c',
  	'commands/bar/binding_mode_indicator.c',
+-- 
+2.52.0
+

@@ -1,14 +1,19 @@
-commit 52345cba4453f6a61c0a2b8c6263a17683b94ffb
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Wed May 29 01:12:16 2024 +0200
+From 755c297c59a5c890433e5b47b1599c58ef92141f Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Wed, 29 May 2024 01:12:16 +0200
+Subject: [PATCH] Add a hack to fix my broken mouse wheel.
 
-    Add a hack to fix my stupid broken mouse wheel.
+---
+ include/sway/input/seat.h   |  2 +-
+ sway/input/seat.c           |  4 +-
+ sway/input/seatop_default.c | 89 ++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 90 insertions(+), 5 deletions(-)
 
 diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
-index 71ff452f..98c1ae6e 100644
+index dc05b994..e2b3287c 100644
 --- a/include/sway/input/seat.h
 +++ b/include/sway/input/seat.h
-@@ -95,7 +95,7 @@ struct sway_drag {
+@@ -80,7 +80,7 @@ struct sway_drag {
  	struct wl_listener destroy;
  };
  
@@ -18,10 +23,10 @@ index 71ff452f..98c1ae6e 100644
  	struct wlr_seat *wlr_seat;
  	struct sway_cursor *cursor;
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 59f70cbc..f9456f9c 100644
+index 6b945eea..87969efb 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
-@@ -585,12 +585,12 @@ struct sway_seat *seat_create(const char *seat_name) {
+@@ -561,12 +561,12 @@ struct sway_seat *seat_create(const char *seat_name) {
  
  	seat->deferred_bindings = create_list();
  
@@ -37,19 +42,19 @@ index 59f70cbc..f9456f9c 100644
  	wl_signal_add(&root->events.new_node, &seat->new_node);
  	seat->new_node.notify = handle_new_node;
 diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
-index ff8b986f..a9743462 100644
+index b82bb401..640d0918 100644
 --- a/sway/input/seatop_default.c
 +++ b/sway/input/seatop_default.c
-@@ -802,7 +802,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
+@@ -794,7 +794,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
  
  	if (!handled) {
-		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
+ 		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL) {
 -			double deltas_sum = event->delta;
 +			/* double deltas_sum = event->delta;
  			int32_t deltas_discrete_sum = event->delta_discrete;
  			int counted = 1;
  			int free_i = -1;
-@@ -830,7 +830,92 @@ static void handle_pointer_axis(struct sway_seat *seat,
+@@ -822,7 +822,92 @@ static void handle_pointer_axis(struct sway_seat *seat,
  			seat->broken_wheel_fix.deltas_discrete[free_i] = event->delta_discrete;
  			seat->broken_wheel_fix.times[free_i] = event->time_msec;
  			event->delta = deltas_sum;
@@ -143,3 +148,6 @@ index ff8b986f..a9743462 100644
  		}
  		wlr_seat_pointer_notify_axis(cursor->seat->wlr_seat, event->time_msec,
  			event->orientation, scroll_factor * event->delta,
+-- 
+2.52.0
+

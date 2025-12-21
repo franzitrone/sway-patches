@@ -1,12 +1,22 @@
-commit 3c9f60775deb74b5035a83e18bd2b5492b494ec4
-Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Fri Dec 19 16:25:35 2025 +0100
+From ea31165aadb7b906b11a814f3f352067226a1a16 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Fri, 19 Dec 2025 16:25:35 +0100
+Subject: [PATCH] Add option to wrap mouse cursor at horizontal output layout
+ borders.
 
-    Add option to wrap mouse cursor at horizontal output layout borders.
-    
-    When `mouse_output_wrapping` is `yes`, moving the cursor past the
-    leftmost output border wraps it around to the rightmost output and
-    vice-versa, if there is an output at the current cursor's y coordinate.
+When `mouse_output_wrapping` is `yes`, moving the cursor past the
+leftmost output border wraps it around to the rightmost output and
+vice-versa, if there is an output at the current cursor's y coordinate.
+---
+ include/sway/commands.h               |  1 +
+ include/sway/config.h                 |  2 ++
+ sway/commands.c                       |  1 +
+ sway/commands/mouse_output_wrapping.c | 19 +++++++++++++++++++
+ sway/config.c                         |  1 +
+ sway/input/cursor.c                   | 26 +++++++++++++++++++++++++-
+ sway/meson.build                      |  1 +
+ 7 files changed, 50 insertions(+), 1 deletion(-)
+ create mode 100644 sway/commands/mouse_output_wrapping.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
 index d511e58b..b2fcdad6 100644
@@ -131,3 +141,6 @@ index 2d8da269..dfafed67 100644
  	'commands/mouse_warping.c',
  	'commands/move.c',
  	'commands/new_float.c',
+-- 
+2.52.0
+

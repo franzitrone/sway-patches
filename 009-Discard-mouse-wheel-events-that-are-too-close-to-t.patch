@@ -1,14 +1,27 @@
-commit f69bcb5acc30640104a42c4cb30e3e4ad719c19b
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Sun Jun 2 13:57:21 2024 +0200
+From 00b8b3e89db988559efd93c228b382c73443298e Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Sun, 2 Jun 2024 13:57:21 +0200
+Subject: [PATCH] Discard mouse wheel events that are too close to the
+ previous.
 
-    Discard mouse wheel events that are too close to the previous.
+---
+ include/sway/commands.h                      |  1 +
+ include/sway/config.h                        |  1 +
+ include/sway/input/seat.h                    |  2 ++
+ sway/commands.c                              |  1 +
+ sway/commands/faulty_mouse_wheel_min_delay.c | 26 ++++++++++++++++++++
+ sway/config.c                                |  2 ++
+ sway/input/seat.c                            |  2 ++
+ sway/input/seatop_default.c                  |  9 +++++++
+ sway/meson.build                             |  1 +
+ 9 files changed, 45 insertions(+)
+ create mode 100644 sway/commands/faulty_mouse_wheel_min_delay.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 681d0e5a..0e020d4e 100644
+index 75a173c4..d511e58b 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
-@@ -145,6 +145,7 @@ sway_cmd cmd_dim_inactive_colors_urgent;
+@@ -128,6 +128,7 @@ sway_cmd cmd_default_orientation;
  sway_cmd cmd_exec;
  sway_cmd cmd_exec_always;
  sway_cmd cmd_exit;
@@ -17,10 +30,10 @@ index 681d0e5a..0e020d4e 100644
  sway_cmd cmd_floating_maximum_size;
  sway_cmd cmd_floating_minimum_size;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index f5a439f8..0b5975a8 100644
+index e58d16c5..13e786c0 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -625,6 +625,7 @@ struct sway_config {
+@@ -606,6 +606,7 @@ struct sway_config {
  	} handler_context;
  
  	uint32_t faulty_mouse_wheel_workaround;
@@ -29,10 +42,10 @@ index f5a439f8..0b5975a8 100644
  
  /**
 diff --git a/include/sway/input/seat.h b/include/sway/input/seat.h
-index 3fd6be4b..e392efa1 100644
+index 9c1ab1f8..561c3913 100644
 --- a/include/sway/input/seat.h
 +++ b/include/sway/input/seat.h
-@@ -134,6 +134,8 @@ struct sway_seat {
+@@ -125,6 +125,8 @@ struct sway_seat {
  		uint32_t times[BROKEN_WHEEL_FIX_N];
  	} broken_wheel_fix;
  
@@ -42,11 +55,11 @@ index 3fd6be4b..e392efa1 100644
  	struct wl_listener new_node;
  	struct wl_listener request_start_drag;
 diff --git a/sway/commands.c b/sway/commands.c
-index 9faedf3c..cdcaa8e1 100644
+index b8bc92d5..c128609f 100644
 --- a/sway/commands.c
 +++ b/sway/commands.c
-@@ -73,6 +73,7 @@ static const struct cmd_handler handlers[] = {
- 	{ "dim_inactive_colors.urgent", cmd_dim_inactive_colors_urgent },
+@@ -59,6 +59,7 @@ static const struct cmd_handler handlers[] = {
+ 	{ "default_floating_border", cmd_default_floating_border },
  	{ "exec", cmd_exec },
  	{ "exec_always", cmd_exec_always },
 +	{ "faulty_mouse_wheel_min_delay", cmd_faulty_mouse_wheel_min_delay },
@@ -86,10 +99,10 @@ index 00000000..2bc16d3c
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
 diff --git a/sway/config.c b/sway/config.c
-index 7076a10c..dfde3bce 100644
+index 287ffb9d..4551df64 100644
 --- a/sway/config.c
 +++ b/sway/config.c
-@@ -378,6 +378,8 @@ static void config_defaults(struct sway_config *config) {
+@@ -356,6 +356,8 @@ static void config_defaults(struct sway_config *config) {
  
  	config->faulty_mouse_wheel_workaround = 0;
  
@@ -99,10 +112,10 @@ index 7076a10c..dfde3bce 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index b24949ce..97171f19 100644
+index da84224b..483b600b 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
-@@ -591,6 +591,8 @@ struct sway_seat *seat_create(const char *seat_name) {
+@@ -567,6 +567,8 @@ struct sway_seat *seat_create(const char *seat_name) {
  		seat->broken_wheel_fix.times[i] = 0;
  	}
  
@@ -112,10 +125,10 @@ index b24949ce..97171f19 100644
  	seat->new_node.notify = handle_new_node;
  
 diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
-index 53cfafe7..e0efe257 100644
+index 429194fe..b5779515 100644
 --- a/sway/input/seatop_default.c
 +++ b/sway/input/seatop_default.c
-@@ -800,6 +800,15 @@ static void handle_pointer_axis(struct sway_seat *seat,
+@@ -792,6 +792,15 @@ static void handle_pointer_axis(struct sway_seat *seat,
  	}
  	free(dev_id);
  
@@ -129,13 +142,13 @@ index 53cfafe7..e0efe257 100644
 +	}
 +
  	if (!handled) {
-		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
+ 		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
  			/* double deltas_sum = event->delta;
 diff --git a/sway/meson.build b/sway/meson.build
-index 6675210e..735f99ec 100644
+index e82769c3..2d8da269 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
-@@ -68,6 +68,7 @@ sway_sources = files(
+@@ -55,6 +55,7 @@ sway_sources = files(
  	'commands/exit.c',
  	'commands/exec.c',
  	'commands/exec_always.c',
@@ -143,3 +156,6 @@ index 6675210e..735f99ec 100644
  	'commands/floating.c',
  	'commands/floating_minmax_size.c',
  	'commands/floating_modifier.c',
+-- 
+2.52.0
+

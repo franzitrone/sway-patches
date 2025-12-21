@@ -1,8 +1,19 @@
-commit ed65bb5f4455cee27fafca9fe17c7646976f5fca
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Tue May 14 16:38:49 2024 +0200
+From 25262a273fd9edf3eee0dc7bf43854a3e34347e0 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Tue, 14 May 2024 16:38:49 +0200
+Subject: [PATCH] Add IPC commands to return bindings.
 
-    Add IPC commands to return bindings.
+---
+ completions/bash/swaymsg      |  2 +
+ completions/fish/swaymsg.fish |  2 +
+ completions/zsh/_swaymsg      |  2 +
+ include/ipc.h                 |  2 +
+ include/sway/ipc-json.h       |  2 +
+ sway/ipc-json.c               | 95 +++++++++++++++++++++++++++++++++++
+ sway/ipc-server.c             | 25 +++++++++
+ sway/sway-ipc.7.scd           | 64 +++++++++++++++++++++++
+ swaymsg/main.c                |  4 ++
+ 9 files changed, 198 insertions(+)
 
 diff --git a/completions/bash/swaymsg b/completions/bash/swaymsg
 index 30457751..22690ea5 100644
@@ -76,7 +87,7 @@ index bc9f4985..c9e0034c 100644
  
  #endif
 diff --git a/sway/ipc-json.c b/sway/ipc-json.c
-index d5866ef6..1a1a997c 100644
+index 3b69ad38..c2da9886 100644
 --- a/sway/ipc-json.c
 +++ b/sway/ipc-json.c
 @@ -1479,3 +1479,98 @@ json_object *ipc_json_get_binding_mode(void) {
@@ -179,10 +190,10 @@ index d5866ef6..1a1a997c 100644
 +	return binds;
 +}
 diff --git a/sway/ipc-server.c b/sway/ipc-server.c
-index 9692a77f..8b25af40 100644
+index b934bb56..6de6c0b1 100644
 --- a/sway/ipc-server.c
 +++ b/sway/ipc-server.c
-@@ -899,6 +899,31 @@ void ipc_client_handle_command(struct ipc_client *client, uint32_t payload_lengt
+@@ -904,6 +904,31 @@ void ipc_client_handle_command(struct ipc_client *client, uint32_t payload_lengt
  		goto exit_cleanup;
  	}
  
@@ -215,7 +226,7 @@ index 9692a77f..8b25af40 100644
  	{
  		json_object *json = json_object_new_object();
 diff --git a/sway/sway-ipc.7.scd b/sway/sway-ipc.7.scd
-index bcfbccf8..05fae44b 100644
+index 4b0d5c96..3a501ec1 100644
 --- a/sway/sway-ipc.7.scd
 +++ b/sway/sway-ipc.7.scd
 @@ -78,6 +78,12 @@ supported. *For all replies, any properties not listed are subject to removal.*
@@ -231,7 +242,7 @@ index bcfbccf8..05fae44b 100644
  |- 100
  :  GET_INPUTS
  :  Get the list of input devices
-@@ -1131,6 +1137,64 @@ currently active binding mode as a string.
+@@ -1123,6 +1129,64 @@ currently active binding mode as a string.
  }
  ```
  
@@ -297,10 +308,10 @@ index bcfbccf8..05fae44b 100644
  ## 100. GET_INPUTS
  
 diff --git a/swaymsg/main.c b/swaymsg/main.c
-index f408307e..9ffd7dbb 100644
+index d58f29e2..26279a58 100644
 --- a/swaymsg/main.c
 +++ b/swaymsg/main.c
-@@ -522,6 +522,10 @@ int main(int argc, char **argv) {
+@@ -548,6 +548,10 @@ int main(int argc, char **argv) {
  		type = IPC_GET_BINDING_MODES;
  	} else if (strcasecmp(cmdtype, "get_binding_state") == 0) {
  		type = IPC_GET_BINDING_STATE;
@@ -311,3 +322,6 @@ index f408307e..9ffd7dbb 100644
  	} else if (strcasecmp(cmdtype, "get_config") == 0) {
  		type = IPC_GET_CONFIG;
  	} else if (strcasecmp(cmdtype, "send_tick") == 0) {
+-- 
+2.52.0
+

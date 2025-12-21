@@ -1,19 +1,32 @@
-commit 338f42e623a9a2f734ae806fd8402c480451677f
-Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Sat Nov 29 13:30:58 2025 +0100
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Sat, 29 Nov 2025 13:30:58 +0100
+Subject: [PATCH] Add "maximize" argument to fullscreen command to allow
+ maximizing.
 
-    Add "maximize" argument to fullscreen command to allow maximizing.
-    
-    This makes it possible to maximize browsers without them hiding the
-    searchbar due to enabling their own fullscreen mode. This way, when
-    using "fullscreen maximize", the browser container is put into fullscreen,
-    but the browser application is only notified of maximization and hence
-    does not hide the search bar.
-    
-    This patch also changes the way fullscreen modes work in the code by
-    using enum flags. I.e. instead of `mode == FULLSCREEN_WORKSPACE` it should
-    now be tested `mode & FULLSCREEN_WORKSPACE`. This way, `FULLSCREEN_MAXIMIZE`
-    can be used as a flag in both global and workspace fullscreen modes.
+This makes it possible to maximize browsers without them hiding the
+searchbar due to enabling their own fullscreen mode. This way, when
+using "fullscreen maximize", the browser container is put into fullscreen,
+but the browser application is only notified of maximization and hence
+does not hide the search bar.
+
+This patch also changes the way fullscreen modes work in the code by
+using enum flags. I.e. instead of `mode == FULLSCREEN_WORKSPACE` it should
+now be tested `mode & FULLSCREEN_WORKSPACE`. This way, `FULLSCREEN_MAXIMIZE`
+can be used as a flag in both global and workspace fullscreen modes.
+---
+ include/sway/tree/container.h |  7 ++--
+ include/sway/tree/view.h      |  1 +
+ sway/commands/focus.c         |  4 +-
+ sway/commands/fullscreen.c    | 16 ++++++--
+ sway/commands/move.c          | 20 ++++-----
+ sway/commands/split.c         |  2 +-
+ sway/desktop/xdg_shell.c      |  8 ++++
+ sway/desktop/xwayland.c       |  9 ++++
+ sway/tree/container.c         | 77 +++++++++++++++++------------------
+ sway/tree/node.c              |  4 +-
+ sway/tree/view.c              | 12 +++---
+ 11 files changed, 91 insertions(+), 69 deletions(-)
 
 diff --git a/include/sway/tree/container.h b/include/sway/tree/container.h
 index e18fd00a..756dc620 100644
@@ -503,3 +516,6 @@ index be813be9..57aa5a27 100644
  				fs_global_descendant = true;
  			}
  			parent = parent->pending.parent;
+-- 
+2.52.0
+

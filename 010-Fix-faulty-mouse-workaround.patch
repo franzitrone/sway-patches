@@ -1,8 +1,7 @@
-From e32772eb9eb1c93fb82201e11995c64a2155b44e Mon Sep 17 00:00:00 2001
-From: Auto Commiter <autocommiter@example.org>
+From 4e220c6b43c8acd3e644054197bc70ad94ecc94e Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
 Date: Mon, 24 Mar 2025 02:49:58 +0100
-Subject: [PATCH 1/2] Autocommit after patch #10:
- patches/10-fix-faulty-mouse-workaround.patch
+Subject: [PATCH] Fix faulty mouse workaround.
 
 ---
  include/sway/input/cursor.h                   |  3 ++
@@ -45,10 +44,10 @@ index 4c7d66ec..60ed4e14 100644
  	} else {
  		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround button must be either left or right.");
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 874c4569..eba32997 100644
+index 24036b11..eb41729a 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
-@@ -361,17 +361,20 @@ void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_
+@@ -355,17 +355,20 @@ void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_
  	/* sway_log(SWAY_ERROR, "FINALLY RELEASING. time_msec %u, button %u", workaround->released_time + workaround->delay, workaround->button); */
  	workaround->released_time = 0;
  	workaround->device = 0;
@@ -69,7 +68,7 @@ index 874c4569..eba32997 100644
  	wl_event_source_timer_update(workaround->timer, delay);
  }
  
-@@ -387,6 +390,18 @@ int faulty_mouse_workaround_do_release_right(void* data) {
+@@ -381,6 +384,18 @@ int faulty_mouse_workaround_do_release_right(void* data) {
  	return 1;
  }
  
@@ -88,7 +87,7 @@ index 874c4569..eba32997 100644
  bool dispatch_cursor_button(struct sway_cursor *cursor,
  		struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
  		enum wl_pointer_button_state state) {
-@@ -413,21 +428,29 @@ bool dispatch_cursor_button(struct sway_cursor *cursor,
+@@ -407,21 +422,29 @@ bool dispatch_cursor_button(struct sway_cursor *cursor,
  			if (button == 272) {
  				workaround = &cursor->faulty_mouse_workaround_left;
  				delay = &ic->faulty_mouse_workaround_delay_left;
@@ -122,7 +121,7 @@ index 874c4569..eba32997 100644
  				}
  			}
  		}
-@@ -1231,16 +1254,20 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+@@ -1226,16 +1249,20 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
  	cursor->cursor = wlr_cursor;
  
  	cursor->faulty_mouse_workaround_left.released_time = 0;
@@ -146,5 +145,5 @@ index 874c4569..eba32997 100644
  	return cursor;
  }
 -- 
-2.49.0
+2.52.0
 

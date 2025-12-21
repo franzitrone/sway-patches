@@ -1,14 +1,26 @@
-commit c8bada796fb54ef026f28466fa8dc3d1a448ebc3
-Author: Timo Zuccarello <timo@zuccarello.eu>
-Date:   Sat May 11 22:36:32 2024 +0200
+From bf7b68f84f8973173c4b7d74b25578b75d55e6b1 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Sat, 11 May 2024 22:36:32 +0200
+Subject: [PATCH] Add a delay before releasing mouse buttons to compensate for
+ faulty mouses.
 
-    Add a delay before releasing mouse buttons to compensate for faulty mouses.
+---
+ include/sway/commands.h                       |  1 +
+ include/sway/config.h                         |  3 +
+ include/sway/input/cursor.h                   | 14 ++++
+ sway/commands/input.c                         |  1 +
+ sway/commands/input/faulty_mouse_workaround.c | 30 +++++++
+ sway/config/input.c                           |  8 ++
+ sway/input/cursor.c                           | 84 +++++++++++++++++++
+ sway/meson.build                              |  1 +
+ 8 files changed, 142 insertions(+)
+ create mode 100644 sway/commands/input/faulty_mouse_workaround.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 8f21b989..2d3eedd4 100644
+index 389c382e..496e3da4 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
-@@ -283,6 +283,7 @@ sway_cmd input_cmd_drag_lock;
+@@ -256,6 +256,7 @@ sway_cmd input_cmd_drag_lock;
  sway_cmd input_cmd_dwt;
  sway_cmd input_cmd_dwtp;
  sway_cmd input_cmd_events;
@@ -17,10 +29,10 @@ index 8f21b989..2d3eedd4 100644
  sway_cmd input_cmd_map_from_region;
  sway_cmd input_cmd_map_to_output;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 84e4ab8e..ce146f1c 100644
+index 3c380933..4360ad74 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -168,6 +168,9 @@ struct input_config {
+@@ -169,6 +169,9 @@ struct input_config {
  	int tap;
  	int tap_button_map;
  
@@ -31,7 +43,7 @@ index 84e4ab8e..ce146f1c 100644
  	char *xkb_model;
  	char *xkb_options;
 diff --git a/include/sway/input/cursor.h b/include/sway/input/cursor.h
-index 1e21c66f..bd9f4357 100644
+index 527d0350..46f45db1 100644
 --- a/include/sway/input/cursor.h
 +++ b/include/sway/input/cursor.h
 @@ -15,6 +15,14 @@
@@ -68,10 +80,10 @@ index 1e21c66f..bd9f4357 100644
 +
  #endif
 diff --git a/sway/commands/input.c b/sway/commands/input.c
-index 306c40f7..edb1b2fa 100644
+index 310375a9..37fd46af 100644
 --- a/sway/commands/input.c
 +++ b/sway/commands/input.c
-@@ -16,6 +16,7 @@ static const struct cmd_handler input_handlers[] = {
+@@ -17,6 +17,7 @@ static const struct cmd_handler input_handlers[] = {
  	{ "dwt", input_cmd_dwt },
  	{ "dwtp", input_cmd_dwtp },
  	{ "events", input_cmd_events },
@@ -116,10 +128,10 @@ index 00000000..4c7d66ec
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
 diff --git a/sway/config/input.c b/sway/config/input.c
-index 44c2be28..28cfd9ff 100644
+index 1fb737b6..4e9fb40b 100644
 --- a/sway/config/input.c
 +++ b/sway/config/input.c
-@@ -44,6 +44,8 @@ struct input_config *new_input_config(const char* identifier) {
+@@ -45,6 +45,8 @@ struct input_config *new_input_config(const char* identifier) {
  	input->xkb_capslock = INT_MIN;
  	input->xkb_file_is_set = false;
  	input->tools = create_list();
@@ -128,7 +140,7 @@ index 44c2be28..28cfd9ff 100644
  
  	return input;
  }
-@@ -91,6 +93,12 @@ void merge_input_config(struct input_config *dst, struct input_config *src) {
+@@ -95,6 +97,12 @@ void merge_input_config(struct input_config *dst, struct input_config *src) {
  	if (src->repeat_rate != INT_MIN) {
  		dst->repeat_rate = src->repeat_rate;
  	}
@@ -142,10 +154,10 @@ index 44c2be28..28cfd9ff 100644
  		dst->scroll_method = src->scroll_method;
  	}
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 36aab93e..9ad4ad4c 100644
+index df62ef41..052c7a47 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
-@@ -427,6 +427,37 @@ static void handle_pointer_motion_absolute(
+@@ -349,6 +349,37 @@ static void handle_pointer_motion_absolute(
  		dx, dy);
  }
  
@@ -182,9 +194,9 @@ index 36aab93e..9ad4ad4c 100644
 +
  void dispatch_cursor_button(struct sway_cursor *cursor,
  		struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
- 		enum wlr_button_state state) {
-@@ -434,6 +465,47 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
- 		time_msec = get_current_time_msec();
+ 		enum wl_pointer_button_state state) {
+@@ -356,6 +387,47 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
+ 		time_msec = get_current_time_in_msec();
  	}
  
 +	/* Button press fixes */
@@ -231,7 +243,7 @@ index 36aab93e..9ad4ad4c 100644
  	seatop_button(cursor->seat, time_msec, device, button, state);
  }
  
-@@ -1230,6 +1302,18 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+@@ -1150,6 +1222,18 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
  
  	cursor->cursor = wlr_cursor;
  
@@ -251,10 +263,10 @@ index 36aab93e..9ad4ad4c 100644
  }
  
 diff --git a/sway/meson.build b/sway/meson.build
-index 40c7382e..cdc0f673 100644
+index cb03a4d2..45c7b7d9 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
-@@ -184,6 +184,7 @@ sway_sources = files(
+@@ -162,6 +162,7 @@ sway_sources = files(
  	'commands/input/dwt.c',
  	'commands/input/dwtp.c',
  	'commands/input/events.c',
@@ -262,3 +274,6 @@ index 40c7382e..cdc0f673 100644
  	'commands/input/left_handed.c',
  	'commands/input/map_from_region.c',
  	'commands/input/map_to_output.c',
+-- 
+2.52.0
+

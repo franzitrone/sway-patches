@@ -1,8 +1,12 @@
-commit 8d915a3f9fd240cf8431cd163a52840a6a4ec6c9
-Author: Franziska Zuccarello <franziska@zuccarello.eu>
-Date:   Sat Jan 18 12:40:52 2025 +0100
+From cda8ab6a60f30330dcefbea15df7ad481db7549e Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Sat, 18 Jan 2025 12:40:52 +0100
+Subject: [PATCH] Only send frame when mouse button is actually released.
 
-    Only send frame when mouse button is actually released.
+---
+ include/sway/input/cursor.h |  2 +-
+ sway/input/cursor.c         | 26 ++++++++++++++------------
+ 2 files changed, 15 insertions(+), 13 deletions(-)
 
 diff --git a/include/sway/input/cursor.h b/include/sway/input/cursor.h
 index 46f45db1..9981fa69 100644
@@ -18,10 +22,10 @@ index 46f45db1..9981fa69 100644
  	enum wl_pointer_button_state state);
  
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index cd57a210..7f667338 100644
+index 228613d8..24036b11 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
-@@ -387,7 +387,7 @@ int faulty_mouse_workaround_do_release_right(void* data) {
+@@ -381,7 +381,7 @@ int faulty_mouse_workaround_do_release_right(void* data) {
  	return 1;
  }
  
@@ -30,7 +34,7 @@ index cd57a210..7f667338 100644
  		struct wlr_input_device *device, uint32_t time_msec, uint32_t button,
  		enum wl_pointer_button_state state) {
  	if (time_msec == 0) {
-@@ -421,12 +421,12 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
+@@ -415,12 +415,12 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
  				if (state == WL_POINTER_BUTTON_STATE_RELEASED && *delay != 0) {
  					faulty_mouse_workaround_release_later(cursor, workaround, device, time_msec, *delay);
  					/* sway_log(SWAY_ERROR, "RELEASING LATER. time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
@@ -45,7 +49,7 @@ index cd57a210..7f667338 100644
  					}
  				}
  			}
-@@ -436,6 +436,7 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
+@@ -430,6 +430,7 @@ void dispatch_cursor_button(struct sway_cursor *cursor,
  	/* sway_log(SWAY_ERROR, "time_msec %u, button %u, pressed %d", time_msec, button, state == WL_POINTER_BUTTON_STATE_PRESSED ? 1 : 0); */
  
  	seatop_button(cursor->seat, time_msec, device, button, state);
@@ -53,7 +57,7 @@ index cd57a210..7f667338 100644
  }
  
  static void handle_pointer_button(struct wl_listener *listener, void *data) {
-@@ -734,9 +735,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -729,9 +730,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  	if (cursor->simulating_pointer_from_tool_tip &&
  			event->state == WLR_TABLET_TOOL_TIP_UP) {
  		cursor->simulating_pointer_from_tool_tip = false;
@@ -66,7 +70,7 @@ index cd57a210..7f667338 100644
  	} else if (!surface || !wlr_surface_accepts_tablet_v2(surface, tablet_v2)) {
  		// If we started holding the tool tip down on a surface that accepts
  		// tablet v2, we should notify that surface if it gets released over a
-@@ -746,9 +747,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -741,9 +742,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  				WLR_TABLET_TOOL_TIP_UP);
  		} else {
  			cursor->simulating_pointer_from_tool_tip = true;
@@ -79,7 +83,7 @@ index cd57a210..7f667338 100644
  		}
  	} else {
  		seatop_tablet_tool_tip(seat, sway_tool, event->time_msec, event->state);
-@@ -842,6 +843,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -837,6 +838,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  	// - If neither of the above are true, send the tablet events.
  	if ((cursor->tool_buttons > 0 && cursor->simulating_pointer_from_tool_button)
  		|| (cursor->tool_buttons == 0 && should_simulate_pointer)) {
@@ -87,7 +91,7 @@ index cd57a210..7f667338 100644
  		cursor->simulating_pointer_from_tool_button = true;
  
  		// TODO: the user may want to configure which tool buttons are mapped to
-@@ -849,18 +851,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -844,18 +846,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  		switch (event->state) {
  		case WLR_BUTTON_PRESSED:
  			if (cursor->tool_buttons == 0) {
@@ -109,3 +113,6 @@ index cd57a210..7f667338 100644
  	} else {
  		cursor->simulating_pointer_from_tool_button = false;
  
+-- 
+2.52.0
+
