@@ -1,0 +1,163 @@
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Sun, 21 Dec 2025 02:23:19 +0100
+Subject: [PATCH] Add option to wrap move/focus commands around output-layout
+ borders.
+
+---
+ include/sway/commands.h                 |  1 +
+ include/sway/config.h                   |  1 +
+ sway/commands.c                         |  1 +
+ sway/commands/command_output_wrapping.c | 19 ++++++++++++++
+ sway/commands/focus.c                   | 34 +++++++++++++++++++++++++
+ sway/config.c                           |  1 +
+ sway/meson.build                        |  1 +
+ 7 files changed, 58 insertions(+)
+ create mode 100644 sway/commands/command_output_wrapping.c
+
+diff --git a/include/sway/commands.h b/include/sway/commands.h
+index b2fcdad6..7b885a5c 100644
+--- a/include/sway/commands.h
++++ b/include/sway/commands.h
+@@ -138,6 +138,7 @@ sway_cmd cmd_focus;
+ sway_cmd cmd_focus_follows_mouse;
+ sway_cmd cmd_focus_on_window_activation;
+ sway_cmd cmd_focus_wrapping;
++sway_cmd cmd_command_output_wrapping;
+ sway_cmd cmd_font;
+ sway_cmd cmd_for_window;
+ sway_cmd cmd_force_display_urgency_hint;
+diff --git a/include/sway/config.h b/include/sway/config.h
+index 8362324d..8d8a427d 100644
+--- a/include/sway/config.h
++++ b/include/sway/config.h
+@@ -535,6 +535,7 @@ struct sway_config {
+ 	enum focus_follows_mouse_mode focus_follows_mouse;
+ 	enum mouse_warping_mode mouse_warping;
+ 	enum focus_wrapping_mode focus_wrapping;
++	bool command_output_wrapping;
+ 	bool active;
+ 	bool failed;
+ 	bool reloading;
+diff --git a/sway/commands.c b/sway/commands.c
+index 5efdb38f..97d5662c 100644
+--- a/sway/commands.c
++++ b/sway/commands.c
+@@ -55,6 +55,7 @@ static const struct cmd_handler handlers[] = {
+ 	{ "client.placeholder", cmd_client_noop },
+ 	{ "client.unfocused", cmd_client_unfocused },
+ 	{ "client.urgent", cmd_client_urgent },
++	{ "command_output_wrapping", cmd_command_output_wrapping },
+ 	{ "default_border", cmd_default_border },
+ 	{ "default_floating_border", cmd_default_floating_border },
+ 	{ "exec", cmd_exec },
+diff --git a/sway/commands/command_output_wrapping.c b/sway/commands/command_output_wrapping.c
+new file mode 100644
+index 00000000..748a3764
+--- /dev/null
++++ b/sway/commands/command_output_wrapping.c
+@@ -0,0 +1,19 @@
++#include <string.h>
++#include <strings.h>
++#include "sway/commands.h"
++
++struct cmd_results *cmd_command_output_wrapping(int argc, char **argv) {
++	struct cmd_results *error = NULL;
++	if ((error = checkarg(argc, "command_output_wrapping", EXPECTED_EQUAL_TO, 1))) {
++		return error;
++	} else if (strcasecmp(argv[0], "yes") == 0) {
++		config->command_output_wrapping = true;
++	} else if (strcasecmp(argv[0], "no") == 0) {
++		config->command_output_wrapping = false;
++	} else {
++		return cmd_results_new(CMD_FAILURE,
++				"Expected 'command_output_wrapping yes|no'");
++	}
++	return cmd_results_new(CMD_SUCCESS, NULL);
++}
++
+diff --git a/sway/commands/focus.c b/sway/commands/focus.c
+index e4d1b9d9..d5e6cc3c 100644
+--- a/sway/commands/focus.c
++++ b/sway/commands/focus.c
+@@ -146,6 +146,17 @@ static struct sway_node *node_get_in_direction_tiling(
+ 			struct sway_output *output = current->pending.workspace->output;
+ 			struct sway_output *new_output =
+ 				output_get_in_direction(output, dir);
++
++			if (!new_output && config->command_output_wrapping) {
++				struct wlr_output *new_output_wlr;
++				int center_lx = output->lx + output->width / 2;
++				int center_ly = output->ly + output->height / 2;
++				new_output_wlr = wlr_output_layout_farthest_output(root->output_layout, opposite_direction(dir), output->wlr_output, center_lx, center_ly);
++				if (new_output_wlr) {
++					new_output = output_from_wlr_output(new_output_wlr);
++				}
++			}
++
+ 			if (!new_output) {
+ 				return NULL;
+ 			}
+@@ -208,6 +219,15 @@ static struct sway_node *node_get_in_direction_tiling(
+ 	// Check a different output
+ 	struct sway_output *output = container->pending.workspace->output;
+ 	struct sway_output *new_output = output_get_in_direction(output, dir);
++	if (!new_output && config->command_output_wrapping) {
++		struct wlr_output *new_output_wlr;
++		int center_lx = output->lx + output->width / 2;
++		int center_ly = output->ly + output->height / 2;
++		new_output_wlr = wlr_output_layout_farthest_output(root->output_layout, opposite_direction(dir), output->wlr_output, center_lx, center_ly);
++		if (new_output_wlr) {
++			new_output = output_from_wlr_output(new_output_wlr);
++		}
++	}
+ 	if ((config->focus_wrapping != WRAP_WORKSPACE ||
+ 				container->node.type == N_WORKSPACE) && new_output) {
+ 		return get_node_in_output_direction(new_output, dir);
+@@ -440,6 +460,20 @@ struct cmd_results *cmd_focus(int argc, char **argv) {
+ 		// Jump to the next output
+ 		struct sway_output *new_output =
+ 			output_get_in_direction(workspace->output, direction);
++
++		if (!new_output && config->command_output_wrapping) {
++			struct sway_workspace *ws = seat_get_focused_workspace(seat);
++			if (ws) {
++				struct wlr_output *new_output_wlr;
++				int center_lx = ws->output->lx + ws->output->width / 2;
++				int center_ly = ws->output->ly + ws->output->height / 2;
++				new_output_wlr = wlr_output_layout_farthest_output(root->output_layout, opposite_direction(direction), ws->output->wlr_output, center_lx, center_ly);
++				if (new_output_wlr) {
++					new_output = output_from_wlr_output(new_output_wlr);
++				}
++			}
++		}
++
+ 		if (!new_output) {
+ 			return cmd_results_new(CMD_SUCCESS, NULL);
+ 		}
+diff --git a/sway/config.c b/sway/config.c
+index 2f717678..9f371906 100644
+--- a/sway/config.c
++++ b/sway/config.c
+@@ -272,6 +272,7 @@ static void config_defaults(struct sway_config *config) {
+ 	config->focus_follows_mouse = FOLLOWS_YES;
+ 	config->mouse_warping = WARP_OUTPUT;
+ 	config->focus_wrapping = WRAP_YES;
++	config->command_output_wrapping = false;
+ 	config->validating = false;
+ 	config->reloading = false;
+ 	config->active = false;
+diff --git a/sway/meson.build b/sway/meson.build
+index dfafed67..8cc3e954 100644
+--- a/sway/meson.build
++++ b/sway/meson.build
+@@ -48,6 +48,7 @@ sway_sources = files(
+ 	'commands/bind.c',
+ 	'commands/border.c',
+ 	'commands/client.c',
++	'commands/command_output_wrapping.c',
+ 	'commands/create_output.c',
+ 	'commands/default_border.c',
+ 	'commands/default_floating_border.c',
+-- 
+2.52.0
