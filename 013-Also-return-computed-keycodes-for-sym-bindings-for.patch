@@ -1,0 +1,79 @@
+From 79320c1edb7c5e3e1d227dee7337ed1eb06a5c06 Mon Sep 17 00:00:00 2001
+From: Franziska Zuccarello <franziska@zuccarello.eu>
+Date: Wed, 8 Jul 2026 00:22:50 +0200
+Subject: [PATCH] Also return computed keycodes for sym bindings for ipc
+ get_bindings.
+
+---
+ sway/ipc-json.c | 41 +++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 41 insertions(+)
+
+diff --git a/sway/ipc-json.c b/sway/ipc-json.c
+index c2da9886..ed0005e3 100644
+--- a/sway/ipc-json.c
++++ b/sway/ipc-json.c
+@@ -1480,6 +1480,36 @@ json_object *ipc_json_get_binding_mode(void) {
+ 	return current_mode;
+ }
+ 
++struct keycode_matches {
++	xkb_keysym_t keysym;
++	xkb_keycode_t keycode;
++	int count;
++};
++
++struct keycode_matches_json {
++	xkb_keysym_t keysym;
++	json_object *json_keys;
++};
++
++/**
++ * Iterate through keycodes in the keymap to find ones matching
++ * the specified keysym.
++ */
++static void find_keycode_to_json(struct xkb_keymap *keymap,
++		xkb_keycode_t keycode, void *data) {
++	xkb_keysym_t keysym = xkb_state_key_get_one_sym(
++			config->keysym_translation_state, keycode);
++
++	if (keysym == XKB_KEY_NoSymbol) {
++		return;
++	}
++
++	struct keycode_matches_json *matches = data;
++	if (matches->keysym == keysym) {
++		json_object_array_add(matches->json_keys, json_object_new_uint64(keycode));
++	}
++}
++
+ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
+ 	char buffer[64];
+ 	uint32_t key;
+@@ -1522,6 +1552,11 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
+ 		case BINDING_KEYSYM:
+ 		case BINDING_MOUSECODE:
+ 		case BINDING_MOUSESYM:
++			struct keycode_matches_json matches = {
++				.keysym = XKB_KEY_NoSymbol,
++				.json_keys = json_keys,
++			};
++
+ 			for (int i = 0; binding->keys && i < binding->keys->length; ++i) {
+ 				key = *(uint32_t*)binding->keys->items[i];
+ 				if (key >= BTN_LEFT && key <= BTN_LEFT + 8) {
+@@ -1531,7 +1566,13 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
+ 				}
+ 
+ 				json_object_array_add(json_syms, json_object_new_string(buffer));
++
++				matches.keysym = key;
++				xkb_keymap_key_for_each(
++						xkb_state_get_keymap(config->keysym_translation_state),
++						find_keycode_to_json, &matches);
+ 			}
++
+ 			break;
+ 		default:
+ 			break;
+-- 
+2.54.0
