@@ -226,7 +226,7 @@ index b934bb56..6de6c0b1 100644
  	{
  		json_object *json = json_object_new_object();
 diff --git a/sway/sway-ipc.7.scd b/sway/sway-ipc.7.scd
-index 4b0d5c96..3a501ec1 100644
+index 2658228a..ae81dd30 100644
 --- a/sway/sway-ipc.7.scd
 +++ b/sway/sway-ipc.7.scd
 @@ -78,6 +78,12 @@ supported. *For all replies, any properties not listed are subject to removal.*
@@ -323,4 +323,4 @@ index d58f29e2..26279a58 100644
  		type = IPC_GET_CONFIG;
  	} else if (strcasecmp(cmdtype, "send_tick") == 0) {
 -- 
-2.52.0
+2.54.0

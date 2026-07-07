@@ -9,7 +9,7 @@ Subject: [PATCH] Add a delay before releasing mouse buttons to compensate for
  1 file changed, 1 insertion(+)
 
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 052c7a47..228613d8 100644
+index f2d00091..1672efec 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -351,6 +351,7 @@ static void handle_pointer_motion_absolute(
@@ -21,4 +21,4 @@ index 052c7a47..228613d8 100644
  	workaround->released_time = 0;
  	workaround->device = 0;
 -- 
-2.52.0
+2.54.0

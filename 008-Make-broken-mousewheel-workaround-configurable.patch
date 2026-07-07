@@ -31,10 +31,10 @@ index 496e3da4..75a173c4 100644
  sway_cmd bar_cmd_bindcode;
  sway_cmd bar_cmd_binding_mode_indicator;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 4360ad74..e58d16c5 100644
+index 2849898c..641a469f 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -604,6 +604,8 @@ struct sway_config {
+@@ -610,6 +610,8 @@ struct sway_config {
  			char **argv;
  		} leftovers;
  	} handler_context;
@@ -148,7 +148,7 @@ index d579022d..287ffb9d 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 87969efb..da84224b 100644
+index 753a5a5b..5438c855 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -566,7 +566,6 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -194,4 +194,4 @@ index 45c7b7d9..e82769c3 100644
  	'commands/bar/bind.c',
  	'commands/bar/binding_mode_indicator.c',
 -- 
-2.52.0
+2.54.0

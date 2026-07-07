@@ -23,7 +23,7 @@ index dc05b994..e2b3287c 100644
  	struct wlr_seat *wlr_seat;
  	struct sway_cursor *cursor;
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 6b945eea..87969efb 100644
+index d132a5fa..753a5a5b 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -561,12 +561,12 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -149,4 +149,4 @@ index b82bb401..640d0918 100644
  		wlr_seat_pointer_notify_axis(cursor->seat->wlr_seat, event->time_msec,
  			event->orientation, scroll_factor * event->delta,
 -- 
-2.52.0
+2.54.0

@@ -22,7 +22,7 @@ index 46f45db1..9981fa69 100644
  	enum wl_pointer_button_state state);
  
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 228613d8..24036b11 100644
+index 1672efec..c66b3b85 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -381,7 +381,7 @@ int faulty_mouse_workaround_do_release_right(void* data) {
@@ -57,7 +57,7 @@ index 228613d8..24036b11 100644
  }
  
  static void handle_pointer_button(struct wl_listener *listener, void *data) {
-@@ -729,9 +730,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -734,9 +735,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  	if (cursor->simulating_pointer_from_tool_tip &&
  			event->state == WLR_TABLET_TOOL_TIP_UP) {
  		cursor->simulating_pointer_from_tool_tip = false;
@@ -70,7 +70,7 @@ index 228613d8..24036b11 100644
  	} else if (!surface || !wlr_surface_accepts_tablet_v2(surface, tablet_v2)) {
  		// If we started holding the tool tip down on a surface that accepts
  		// tablet v2, we should notify that surface if it gets released over a
-@@ -741,9 +742,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
+@@ -746,9 +747,9 @@ static void handle_tool_tip(struct wl_listener *listener, void *data) {
  				WLR_TABLET_TOOL_TIP_UP);
  		} else {
  			cursor->simulating_pointer_from_tool_tip = true;
@@ -83,7 +83,7 @@ index 228613d8..24036b11 100644
  		}
  	} else {
  		seatop_tablet_tool_tip(seat, sway_tool, event->time_msec, event->state);
-@@ -837,6 +838,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -842,6 +843,7 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  	// - If neither of the above are true, send the tablet events.
  	if ((cursor->tool_buttons > 0 && cursor->simulating_pointer_from_tool_button)
  		|| (cursor->tool_buttons == 0 && should_simulate_pointer)) {
@@ -91,7 +91,7 @@ index 228613d8..24036b11 100644
  		cursor->simulating_pointer_from_tool_button = true;
  
  		// TODO: the user may want to configure which tool buttons are mapped to
-@@ -844,18 +846,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
+@@ -849,18 +851,18 @@ static void handle_tool_button(struct wl_listener *listener, void *data) {
  		switch (event->state) {
  		case WLR_BUTTON_PRESSED:
  			if (cursor->tool_buttons == 0) {
@@ -114,4 +114,4 @@ index 228613d8..24036b11 100644
  		cursor->simulating_pointer_from_tool_button = false;
  
 -- 
-2.52.0
+2.54.0

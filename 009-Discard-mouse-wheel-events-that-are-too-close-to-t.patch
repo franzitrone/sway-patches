@@ -30,10 +30,10 @@ index 75a173c4..d511e58b 100644
  sway_cmd cmd_floating_maximum_size;
  sway_cmd cmd_floating_minimum_size;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index e58d16c5..13e786c0 100644
+index 641a469f..2aca7a50 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -606,6 +606,7 @@ struct sway_config {
+@@ -612,6 +612,7 @@ struct sway_config {
  	} handler_context;
  
  	uint32_t faulty_mouse_wheel_workaround;
@@ -112,7 +112,7 @@ index 287ffb9d..4551df64 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index da84224b..483b600b 100644
+index 5438c855..dc12df22 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -567,6 +567,8 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -157,4 +157,4 @@ index e82769c3..2d8da269 100644
  	'commands/floating_minmax_size.c',
  	'commands/floating_modifier.c',
 -- 
-2.52.0
+2.54.0

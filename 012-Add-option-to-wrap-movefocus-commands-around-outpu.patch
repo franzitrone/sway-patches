@@ -28,10 +28,10 @@ index b2fcdad6..7b885a5c 100644
  sway_cmd cmd_for_window;
  sway_cmd cmd_force_display_urgency_hint;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 8362324d..8d8a427d 100644
+index dd5ecec3..69132e15 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -535,6 +535,7 @@ struct sway_config {
+@@ -541,6 +541,7 @@ struct sway_config {
  	enum focus_follows_mouse_mode focus_follows_mouse;
  	enum mouse_warping_mode mouse_warping;
  	enum focus_wrapping_mode focus_wrapping;
@@ -160,4 +160,4 @@ index dfafed67..8cc3e954 100644
  	'commands/default_border.c',
  	'commands/default_floating_border.c',
 -- 
-2.52.0
+2.54.0

@@ -44,7 +44,7 @@ index 4c7d66ec..60ed4e14 100644
  	} else {
  		return cmd_results_new(CMD_INVALID, "Faulty mouse workaround button must be either left or right.");
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index 24036b11..eb41729a 100644
+index c66b3b85..d1d70b33 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -355,17 +355,20 @@ void faulty_mouse_workaround_do_release(struct sway_cursor *cursor, struct sway_
@@ -121,7 +121,7 @@ index 24036b11..eb41729a 100644
  				}
  			}
  		}
-@@ -1226,16 +1249,20 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
+@@ -1231,16 +1254,20 @@ struct sway_cursor *sway_cursor_create(struct sway_seat *seat) {
  	cursor->cursor = wlr_cursor;
  
  	cursor->faulty_mouse_workaround_left.released_time = 0;
@@ -145,4 +145,4 @@ index 24036b11..eb41729a 100644
  	return cursor;
  }
 -- 
-2.52.0
+2.54.0

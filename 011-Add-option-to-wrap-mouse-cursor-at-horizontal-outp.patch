@@ -31,10 +31,10 @@ index d511e58b..b2fcdad6 100644
  sway_cmd cmd_new_float;
  sway_cmd cmd_new_window;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 13e786c0..8362324d 100644
+index 2aca7a50..dd5ecec3 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -548,6 +548,8 @@ struct sway_config {
+@@ -554,6 +554,8 @@ struct sway_config {
  	bool tiling_drag;
  	int tiling_drag_threshold;
  
@@ -93,7 +93,7 @@ index 4551df64..2f717678 100644
  	config->smart_gaps = SMART_GAPS_OFF;
  	config->gaps_inner = 0;
 diff --git a/sway/input/cursor.c b/sway/input/cursor.c
-index eb41729a..0c9b09d6 100644
+index d1d70b33..7718fbd0 100644
 --- a/sway/input/cursor.c
 +++ b/sway/input/cursor.c
 @@ -316,7 +316,31 @@ void pointer_motion(struct sway_cursor *cursor, uint32_t time_msec,
@@ -142,4 +142,4 @@ index 2d8da269..dfafed67 100644
  	'commands/move.c',
  	'commands/new_float.c',
 -- 
-2.52.0
+2.54.0

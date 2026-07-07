@@ -36,7 +36,7 @@ index 428f9679..dc05b994 100644
  	struct wl_listener new_node;
  	struct wl_listener request_start_drag;
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 1b63f625..6b945eea 100644
+index ab31b674..d132a5fa 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -561,6 +561,13 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -96,4 +96,4 @@ index df8232af..b82bb401 100644
  			event->orientation, scroll_factor * event->delta,
  			roundf(scroll_factor * event->delta_discrete), event->source,
 -- 
-2.52.0
+2.54.0
