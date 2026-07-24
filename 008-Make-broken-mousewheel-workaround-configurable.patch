@@ -19,7 +19,7 @@ Subject: [PATCH] Make broken mousewheel workaround configurable.
  create mode 100644 sway/commands/input/faulty_mouse_wheel_workaround.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 496e3da4..75a173c4 100644
+index 6611f9dc..85255ca6 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
 @@ -201,6 +201,7 @@ sway_cmd cmd_workspace;
@@ -31,10 +31,10 @@ index 496e3da4..75a173c4 100644
  sway_cmd bar_cmd_bindcode;
  sway_cmd bar_cmd_binding_mode_indicator;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 2849898c..641a469f 100644
+index 964b595b..27daab86 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -610,6 +610,8 @@ struct sway_config {
+@@ -611,6 +611,8 @@ struct sway_config {
  			char **argv;
  		} leftovers;
  	} handler_context;
@@ -148,7 +148,7 @@ index d579022d..287ffb9d 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 753a5a5b..5438c855 100644
+index 60879c6e..a9a5e921 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -566,7 +566,6 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -160,7 +160,7 @@ index 753a5a5b..5438c855 100644
  	wl_signal_add(&root->events.new_node, &seat->new_node);
  	seat->new_node.notify = handle_new_node;
 diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
-index 640d0918..429194fe 100644
+index 52c1b980..22891559 100644
 --- a/sway/input/seatop_default.c
 +++ b/sway/input/seatop_default.c
 @@ -793,7 +793,7 @@ static void handle_pointer_axis(struct sway_seat *seat,
@@ -182,7 +182,7 @@ index 640d0918..429194fe 100644
  					if (is_last) {
  						seat->broken_wheel_fix.deltas[first] = 0;
 diff --git a/sway/meson.build b/sway/meson.build
-index 45c7b7d9..e82769c3 100644
+index e90698df..22c62a60 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
 @@ -124,6 +124,7 @@ sway_sources = files(
@@ -194,4 +194,4 @@ index 45c7b7d9..e82769c3 100644
  	'commands/bar/bind.c',
  	'commands/bar/binding_mode_indicator.c',
 -- 
-2.54.0
+2.55.0

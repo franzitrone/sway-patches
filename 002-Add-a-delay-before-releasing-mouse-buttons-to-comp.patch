@@ -17,10 +17,10 @@ Subject: [PATCH] Add a delay before releasing mouse buttons to compensate for
  create mode 100644 sway/commands/input/faulty_mouse_workaround.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 389c382e..496e3da4 100644
+index eea6dd76..6611f9dc 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
-@@ -256,6 +256,7 @@ sway_cmd input_cmd_drag_lock;
+@@ -257,6 +257,7 @@ sway_cmd input_cmd_drag_lock;
  sway_cmd input_cmd_dwt;
  sway_cmd input_cmd_dwtp;
  sway_cmd input_cmd_events;
@@ -29,10 +29,10 @@ index 389c382e..496e3da4 100644
  sway_cmd input_cmd_map_from_region;
  sway_cmd input_cmd_map_to_output;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 16b822fe..2849898c 100644
+index 90d2dabc..964b595b 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -169,6 +169,9 @@ struct input_config {
+@@ -170,6 +170,9 @@ struct input_config {
  	int tap;
  	int tap_button_map;
  
@@ -80,7 +80,7 @@ index 527d0350..46f45db1 100644
 +
  #endif
 diff --git a/sway/commands/input.c b/sway/commands/input.c
-index 310375a9..37fd46af 100644
+index f9ad7648..a5073f27 100644
 --- a/sway/commands/input.c
 +++ b/sway/commands/input.c
 @@ -17,6 +17,7 @@ static const struct cmd_handler input_handlers[] = {
@@ -128,10 +128,10 @@ index 00000000..4c7d66ec
 +	return cmd_results_new(CMD_SUCCESS, NULL);
 +}
 diff --git a/sway/config/input.c b/sway/config/input.c
-index 1fb737b6..4e9fb40b 100644
+index 11169eb9..a5b368ab 100644
 --- a/sway/config/input.c
 +++ b/sway/config/input.c
-@@ -45,6 +45,8 @@ struct input_config *new_input_config(const char* identifier) {
+@@ -46,6 +46,8 @@ struct input_config *new_input_config(const char* identifier) {
  	input->xkb_capslock = INT_MIN;
  	input->xkb_file_is_set = false;
  	input->tools = create_list();
@@ -140,7 +140,7 @@ index 1fb737b6..4e9fb40b 100644
  
  	return input;
  }
-@@ -95,6 +97,12 @@ void merge_input_config(struct input_config *dst, struct input_config *src) {
+@@ -99,6 +101,12 @@ void merge_input_config(struct input_config *dst, struct input_config *src) {
  	if (src->repeat_rate != INT_MIN) {
  		dst->repeat_rate = src->repeat_rate;
  	}
@@ -263,10 +263,10 @@ index fc0f11fd..f2d00091 100644
  }
  
 diff --git a/sway/meson.build b/sway/meson.build
-index cb03a4d2..45c7b7d9 100644
+index 2526c461..e90698df 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
-@@ -162,6 +162,7 @@ sway_sources = files(
+@@ -163,6 +163,7 @@ sway_sources = files(
  	'commands/input/dwt.c',
  	'commands/input/dwtp.c',
  	'commands/input/events.c',
@@ -275,4 +275,4 @@ index cb03a4d2..45c7b7d9 100644
  	'commands/input/map_from_region.c',
  	'commands/input/map_to_output.c',
 -- 
-2.54.0
+2.55.0

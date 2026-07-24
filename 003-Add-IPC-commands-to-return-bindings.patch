@@ -87,10 +87,10 @@ index bc9f4985..c9e0034c 100644
  
  #endif
 diff --git a/sway/ipc-json.c b/sway/ipc-json.c
-index 3b69ad38..c2da9886 100644
+index 8e73bfc8..447aded6 100644
 --- a/sway/ipc-json.c
 +++ b/sway/ipc-json.c
-@@ -1479,3 +1479,98 @@ json_object *ipc_json_get_binding_mode(void) {
+@@ -1494,3 +1494,98 @@ json_object *ipc_json_get_binding_mode(void) {
  			json_object_new_string(config->current_mode->name));
  	return current_mode;
  }
@@ -226,7 +226,7 @@ index b934bb56..6de6c0b1 100644
  	{
  		json_object *json = json_object_new_object();
 diff --git a/sway/sway-ipc.7.scd b/sway/sway-ipc.7.scd
-index 2658228a..ae81dd30 100644
+index 891ea783..55921ee9 100644
 --- a/sway/sway-ipc.7.scd
 +++ b/sway/sway-ipc.7.scd
 @@ -78,6 +78,12 @@ supported. *For all replies, any properties not listed are subject to removal.*
@@ -323,4 +323,4 @@ index d58f29e2..26279a58 100644
  		type = IPC_GET_CONFIG;
  	} else if (strcasecmp(cmdtype, "send_tick") == 0) {
 -- 
-2.54.0
+2.55.0

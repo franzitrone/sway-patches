@@ -16,7 +16,7 @@ Subject: [PATCH] Add option to wrap move/focus commands around output-layout
  create mode 100644 sway/commands/command_output_wrapping.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index b2fcdad6..7b885a5c 100644
+index e9a96ec2..574d985a 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
 @@ -138,6 +138,7 @@ sway_cmd cmd_focus;
@@ -28,10 +28,10 @@ index b2fcdad6..7b885a5c 100644
  sway_cmd cmd_for_window;
  sway_cmd cmd_force_display_urgency_hint;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index dd5ecec3..69132e15 100644
+index df0ee496..04c0a2ce 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -541,6 +541,7 @@ struct sway_config {
+@@ -542,6 +542,7 @@ struct sway_config {
  	enum focus_follows_mouse_mode focus_follows_mouse;
  	enum mouse_warping_mode mouse_warping;
  	enum focus_wrapping_mode focus_wrapping;
@@ -77,7 +77,7 @@ index 00000000..748a3764
 +}
 +
 diff --git a/sway/commands/focus.c b/sway/commands/focus.c
-index e4d1b9d9..d5e6cc3c 100644
+index bc232fcb..e7df188d 100644
 --- a/sway/commands/focus.c
 +++ b/sway/commands/focus.c
 @@ -146,6 +146,17 @@ static struct sway_node *node_get_in_direction_tiling(
@@ -114,7 +114,7 @@ index e4d1b9d9..d5e6cc3c 100644
  	if ((config->focus_wrapping != WRAP_WORKSPACE ||
  				container->node.type == N_WORKSPACE) && new_output) {
  		return get_node_in_output_direction(new_output, dir);
-@@ -440,6 +460,20 @@ struct cmd_results *cmd_focus(int argc, char **argv) {
+@@ -456,6 +476,20 @@ struct cmd_results *cmd_focus(int argc, char **argv) {
  		// Jump to the next output
  		struct sway_output *new_output =
  			output_get_in_direction(workspace->output, direction);
@@ -148,7 +148,7 @@ index 2f717678..9f371906 100644
  	config->reloading = false;
  	config->active = false;
 diff --git a/sway/meson.build b/sway/meson.build
-index dfafed67..8cc3e954 100644
+index 4cb8c483..18cea9d9 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
 @@ -48,6 +48,7 @@ sway_sources = files(
@@ -160,4 +160,4 @@ index dfafed67..8cc3e954 100644
  	'commands/default_border.c',
  	'commands/default_floating_border.c',
 -- 
-2.54.0
+2.55.0

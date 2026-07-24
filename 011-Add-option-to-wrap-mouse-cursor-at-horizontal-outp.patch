@@ -19,7 +19,7 @@ vice-versa, if there is an output at the current cursor's y coordinate.
  create mode 100644 sway/commands/mouse_output_wrapping.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index d511e58b..b2fcdad6 100644
+index 7ec76f08..e9a96ec2 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
 @@ -157,6 +157,7 @@ sway_cmd cmd_mark;
@@ -31,10 +31,10 @@ index d511e58b..b2fcdad6 100644
  sway_cmd cmd_new_float;
  sway_cmd cmd_new_window;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 2aca7a50..dd5ecec3 100644
+index c3556efd..df0ee496 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -554,6 +554,8 @@ struct sway_config {
+@@ -555,6 +555,8 @@ struct sway_config {
  	bool tiling_drag;
  	int tiling_drag_threshold;
  
@@ -130,7 +130,7 @@ index d1d70b33..7718fbd0 100644
  	seatop_pointer_motion(cursor->seat, time_msec);
  }
 diff --git a/sway/meson.build b/sway/meson.build
-index 2d8da269..dfafed67 100644
+index 7d9e2cc0..4cb8c483 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
 @@ -80,6 +80,7 @@ sway_sources = files(
@@ -142,4 +142,4 @@ index 2d8da269..dfafed67 100644
  	'commands/move.c',
  	'commands/new_float.c',
 -- 
-2.54.0
+2.55.0

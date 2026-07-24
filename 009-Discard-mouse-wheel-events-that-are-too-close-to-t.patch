@@ -18,7 +18,7 @@ Subject: [PATCH] Discard mouse wheel events that are too close to the
  create mode 100644 sway/commands/faulty_mouse_wheel_min_delay.c
 
 diff --git a/include/sway/commands.h b/include/sway/commands.h
-index 75a173c4..d511e58b 100644
+index 85255ca6..7ec76f08 100644
 --- a/include/sway/commands.h
 +++ b/include/sway/commands.h
 @@ -128,6 +128,7 @@ sway_cmd cmd_default_orientation;
@@ -30,10 +30,10 @@ index 75a173c4..d511e58b 100644
  sway_cmd cmd_floating_maximum_size;
  sway_cmd cmd_floating_minimum_size;
 diff --git a/include/sway/config.h b/include/sway/config.h
-index 641a469f..2aca7a50 100644
+index 27daab86..c3556efd 100644
 --- a/include/sway/config.h
 +++ b/include/sway/config.h
-@@ -612,6 +612,7 @@ struct sway_config {
+@@ -613,6 +613,7 @@ struct sway_config {
  	} handler_context;
  
  	uint32_t faulty_mouse_wheel_workaround;
@@ -112,7 +112,7 @@ index 287ffb9d..4551df64 100644
  cleanup:
  	sway_abort("Unable to allocate config structures");
 diff --git a/sway/input/seat.c b/sway/input/seat.c
-index 5438c855..dc12df22 100644
+index a9a5e921..8d4f3496 100644
 --- a/sway/input/seat.c
 +++ b/sway/input/seat.c
 @@ -567,6 +567,8 @@ struct sway_seat *seat_create(const char *seat_name) {
@@ -125,7 +125,7 @@ index 5438c855..dc12df22 100644
  	seat->new_node.notify = handle_new_node;
  
 diff --git a/sway/input/seatop_default.c b/sway/input/seatop_default.c
-index 429194fe..b5779515 100644
+index 22891559..e9a857ac 100644
 --- a/sway/input/seatop_default.c
 +++ b/sway/input/seatop_default.c
 @@ -792,6 +792,15 @@ static void handle_pointer_axis(struct sway_seat *seat,
@@ -145,7 +145,7 @@ index 429194fe..b5779515 100644
  		if (event->source == WL_POINTER_AXIS_SOURCE_WHEEL && config->faulty_mouse_wheel_workaround != 0) {
  			/* double deltas_sum = event->delta;
 diff --git a/sway/meson.build b/sway/meson.build
-index e82769c3..2d8da269 100644
+index 22c62a60..7d9e2cc0 100644
 --- a/sway/meson.build
 +++ b/sway/meson.build
 @@ -55,6 +55,7 @@ sway_sources = files(
@@ -157,4 +157,4 @@ index e82769c3..2d8da269 100644
  	'commands/floating_minmax_size.c',
  	'commands/floating_modifier.c',
 -- 
-2.54.0
+2.55.0

@@ -9,10 +9,10 @@ Subject: [PATCH] Also return computed keycodes for sym bindings for ipc
  1 file changed, 41 insertions(+)
 
 diff --git a/sway/ipc-json.c b/sway/ipc-json.c
-index c2da9886..ed0005e3 100644
+index 447aded6..c506d889 100644
 --- a/sway/ipc-json.c
 +++ b/sway/ipc-json.c
-@@ -1480,6 +1480,36 @@ json_object *ipc_json_get_binding_mode(void) {
+@@ -1495,6 +1495,36 @@ json_object *ipc_json_get_binding_mode(void) {
  	return current_mode;
  }
  
@@ -49,7 +49,7 @@ index c2da9886..ed0005e3 100644
  json_object *ipc_json_describe_binding(struct sway_binding *binding) {
  	char buffer[64];
  	uint32_t key;
-@@ -1522,6 +1552,11 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
+@@ -1537,6 +1567,11 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
  		case BINDING_KEYSYM:
  		case BINDING_MOUSECODE:
  		case BINDING_MOUSESYM:
@@ -61,7 +61,7 @@ index c2da9886..ed0005e3 100644
  			for (int i = 0; binding->keys && i < binding->keys->length; ++i) {
  				key = *(uint32_t*)binding->keys->items[i];
  				if (key >= BTN_LEFT && key <= BTN_LEFT + 8) {
-@@ -1531,7 +1566,13 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
+@@ -1546,7 +1581,13 @@ json_object *ipc_json_describe_binding(struct sway_binding *binding) {
  				}
  
  				json_object_array_add(json_syms, json_object_new_string(buffer));
@@ -76,4 +76,4 @@ index c2da9886..ed0005e3 100644
  		default:
  			break;
 -- 
-2.54.0
+2.55.0
